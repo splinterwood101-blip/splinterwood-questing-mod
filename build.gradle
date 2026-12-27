@@ -53,6 +53,6 @@ configurations { localRuntime; runtimeClasspath.extendsFrom localRuntime }
 dependencies {
     // plays the Blockbench player animations (needed in the mods folder too)
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
-    localRuntime "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
+    localRuntime("com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}") { transitive = false }
     clienttestCompileOnly sourceSets.main.output
 }
