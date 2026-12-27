@@ -54,10 +54,11 @@ public final class FighterAnims {
 
     static void tick() {
         var level = Minecraft.getInstance().level;
-        if (level == null) { DOING.clear(); PLAYING.clear(); return; }
+        if (level == null) { DOING.clear(); PLAYING.clear(); SwordWrist.forget(id -> true); return; }
         for (AbstractClientPlayer p : level.players()) update(p, level.getGameTime());
         DOING.keySet().removeIf(id -> level.getEntity(id) == null);
         PLAYING.keySet().removeIf(id -> level.getEntity(id) == null);
+        SwordWrist.forget(id -> level.getEntity(id) == null);
     }
 
     /** the animations are made for a sword in the right hand and the shield in the left */
@@ -78,6 +79,7 @@ public final class FighterAnims {
         if (anim == null) c.replaceAnimationWithFade(fade, (Animation) null);
         else if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim))) return;
         if (key == null) PLAYING.remove(id); else PLAYING.put(id, key);
+        SwordWrist.change(p, anim, d != null ? FADE_IN : FADE_OUT);
     }
 
     private FighterAnims() {}

@@ -10,16 +10,20 @@ base { archivesName = mod_id }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+sourceSets { clienttest }  // plays the moves in the real game and takes pictures (GitHub only, not in the jar)
+
 neoForge {
     version = project.neo_version
     runs {
-        client { client() }
+        client { client(); systemProperty 'mixin.debug.countInjections', 'true' }
         server { server(); programArgument '--nogui' }
     }
     mods {
-        "${mod_id}" { sourceSet(sourceSets.main) }
+        "${mod_id}" { sourceSet(sourceSets.main); sourceSet(sourceSets.clienttest) }
     }
 }
+
+neoForge.addModdingDependenciesTo(sourceSets.clienttest)
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
@@ -44,7 +48,11 @@ repositories {
     maven { name = "Redlance"; url = "https://repo.redlance.org/public"; content { includeGroupByRegex "com\\.zigythebird.*" } }
 }
 
+configurations { localRuntime; runtimeClasspath.extendsFrom localRuntime }
+
 dependencies {
     // plays the Blockbench player animations (needed in the mods folder too)
     compileOnly "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
+    localRuntime "com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}"
+    clienttestCompileOnly sourceSets.main.output
 }

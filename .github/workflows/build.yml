@@ -28,6 +28,19 @@ jobs:
           grep -E "ERROR|Exception|Caused by" server.log | head -60 || true
           if grep -q "Done (" server.log; then echo "SERVER_STARTED_OK"; else echo "SERVER_DID_NOT_FINISH_STARTING"; tail -80 server.log; exit 1; fi
           ! grep -E "Couldn.t (load|parse)|Parsing error" server.log
+      - name: Pictures from the real game
+        continue-on-error: true
+        run: |
+          mkdir -p run
+          printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nsoundCategory_master:0.0\nguiScale:2\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\n' > run/options.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 > /dev/null
+          (SPLINTERWOOD_PICTURES=1 LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient --console=plain > client.log 2>&1) || true
+          mkdir -p out && cp run/screenshots/*.png out/ || true
+          grep -vE "Downloading|Mapping" client.log | tail -400 > out/client.log
+          cd out && git init -q -b test-pictures && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" test-pictures
+          cd .. && grep -q PICTURES_DONE client.log
       - uses: actions/upload-artifact@v4
         with:
           name: splinterwood-questing-jar

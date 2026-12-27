@@ -13,7 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ClientSetup {
     public ClientSetup(IEventBus bus) {
         FighterAnims.init();
-        bus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) FirstPerson::load));
+        bus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) m -> { FirstPerson.load(m); SwordWrist.load(m); }));
         NeoForge.EVENT_BUS.addListener(FirstPerson::render);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> FighterInput.beforeTick());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { FighterAnims.tick(); FirstPerson.tick(); });

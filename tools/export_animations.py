@@ -74,8 +74,9 @@ model = json.load(open(SRC))
 groups = {g['uuid']: g for g in model['groups']}
 def pose(anim, t):
     """part -> (its matrix, how far its joint moved, whether it or something above it is animated, whether it is itself)"""
-    out = {}
+    out, arm = {}, None
     def walk(nodes, parent, pivot, moved):
+        nonlocal arm
         for node in nodes:
             if isinstance(node, str): continue
             g = groups[node['uuid']]; o = [num(v) for v in g['origin']]; track = anim['animators'].get(node['uuid'])
@@ -84,16 +85,38 @@ def pose(anim, t):
             p = sample(track, 'position', t) or [0] * 3
             m = mul(parent, matrix(r, [a - b + c for a, b, c in zip(o, pivot, p)]))
             if g['name'] in PARTS: out[PARTS[g['name']]] = (m, [m[i][3] - o[i] for i in range(3)], moved or own, own)
+            if g['name'] == 'Right Arm': arm = (m, o)
+            if g['name'] == 'Sword Wrist': out['sword'] = (arm, m, o)
             walk(node['children'], m, o, moved or own)
     walk(model['outliner'], matrix([0] * 3, [0] * 3), [0] * 3, False)
     return out
+
+# ---- turns as quaternions, for the parts the mod moves itself ----
+def quaternion(m):
+    t = m[0][0] + m[1][1] + m[2][2]
+    if t > 0: r = math.sqrt(1 + t) * 2; q = [(m[2][1] - m[1][2]) / r, (m[0][2] - m[2][0]) / r, (m[1][0] - m[0][1]) / r, r / 4]
+    else:
+        i = max(range(3), key=lambda n: m[n][n]); j, k = (i + 1) % 3, (i + 2) % 3
+        r = math.sqrt(max(1e-9, 1 + m[i][i] - m[j][j] - m[k][k])) * 2; q = [0, 0, 0, (m[k][j] - m[j][k]) / r]
+        q[i] = r / 4; q[j] = (m[j][i] + m[i][j]) / r; q[k] = (m[k][i] + m[i][k]) / r
+    return q
+def frame(pos, m): return [round(v, 3) + 0.0 for v in pos] + [round(v, 5) + 0.0 for v in quaternion(m)]
+def sword(p):
+    """how the wrist moves the sword inside the hand: the turn and shift, seen from the arm's joint"""
+    if 'sword' not in p: return [0, 0, 0, 0, 0, 0, 1]
+    (a, ao), w, wo = p['sword']
+    turn = [[sum(a[k][i] * w[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    at = [sum(a[k][i] * (w[k][3] - a[k][3]) for k in range(3)) for i in range(3)]
+    rest = [wo[n] - ao[n] for n in range(3)]
+    return frame([at[n] - sum(turn[n][k] * rest[k] for k in range(3)) for n in range(3)], turn)
 
 out = {'format_version': '1.8.0', 'animations': {}}
 for anim in model['animations']:
     frames = max(1, round(anim['length'] * RATE)); bones, prev = {}, {}
     for i in range(frames + 1):
         t = min(i / RATE, anim['length']); key = str(round(t, 4))
-        for part, (m, moved, any_, own) in pose(anim, t).items():
+        parts = pose(anim, t); parts.pop('sword', None)   # the sword is moved by the mod itself, below
+        for part, (m, moved, any_, own) in parts.items():
             if not any_: continue
             bone = bones.setdefault(part, {'position': {}})
             bone['position'][key] = [round(v, 4) + 0.0 for v in (-moved[0], moved[1], moved[2])]
@@ -108,26 +131,29 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 for n, a in out['animations'].items(): print(f"{n}: {a['animation_length']}s, moves {', '.join(a['bones'])}")
 
-# ---- first person: where each arm is, seen from the camera (position in pixels, then the turn as a quaternion) ----
-def quaternion(m):
-    t = m[0][0] + m[1][1] + m[2][2]
-    if t > 0: r = math.sqrt(1 + t) * 2; q = [(m[2][1] - m[1][2]) / r, (m[0][2] - m[2][0]) / r, (m[1][0] - m[0][1]) / r, r / 4]
-    else:
-        i = max(range(3), key=lambda n: m[n][n]); j, k = (i + 1) % 3, (i + 2) % 3
-        r = math.sqrt(max(1e-9, 1 + m[i][i] - m[j][j] - m[k][k])) * 2; q = [0, 0, 0, (m[k][j] - m[j][k]) / r]
-        q[i] = r / 4; q[j] = (m[j][i] + m[i][j]) / r; q[k] = (m[k][i] + m[i][k]) / r
-    return q
+wrist = {}
+for anim in model['animations']:
+    frames = max(1, round(anim['length'] * RATE))
+    wrist[anim['name']] = {'loop': anim['loop'] == 'loop', 'sword': [sword(pose(anim, min(i / RATE, anim['length']))) for i in range(frames + 1)]}
+def save(name, anims):
+    path = HERE + 'src/main/resources/assets/splinterwood_questing/fighter/' + name + '.json'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump({'frames_per_second': RATE, 'animations': anims}, open(path, 'w'), separators=(',', ':'))
+save('sword_wrist', wrist)
+
+# ---- first person: where each arm is, seen from the camera ----
 model = json.load(open(HERE + 'blockbench/fighter_first_person.bbmodel'))
 groups = {g['uuid']: g for g in model['groups']}
 camera = next(g['origin'] for g in model['groups'] if g['name'].startswith('SCREEN'))
 first = {}
 for anim in model['animations']:
-    frames = max(1, round(anim['length'] * RATE)); arms = {'right': [], 'left': []}
+    frames = max(1, round(anim['length'] * RATE)); arms = {'right': [], 'left': []}; blade = []
     for i in range(frames + 1):
         p = pose(anim, min(i / RATE, anim['length']))
         for side, frames_ in arms.items():
             m = p[side + '_arm'][0]
-            frames_.append([round(m[n][3] - num(camera[n]), 3) + 0.0 for n in range(3)] + [round(v, 5) + 0.0 for v in quaternion(m)])
-    first[anim['name']] = {'loop': anim['loop'] == 'loop', **arms}
-json.dump({'frames_per_second': RATE, 'animations': first}, open(HERE + 'src/main/resources/assets/splinterwood_questing/first_person/fighter.json', 'w'), separators=(',', ':'))
+            frames_.append(frame([m[n][3] - num(camera[n]) for n in range(3)], m))
+        blade.append(sword(p))
+    first[anim['name']] = {'loop': anim['loop'] == 'loop', **arms, 'sword': blade}
+save('first_person', first)
 print('first person:', ', '.join(first))
