@@ -1,6 +1,9 @@
-"""Turns blockbench/fighter_player_animations.bbmodel into the file the game plays. Run it after saving in Blockbench:
+"""Turns the two Blockbench animation files into the files the game plays. Run it after saving in Blockbench:
 
     python3 tools/export_animations.py
+
+  blockbench/fighter_player_animations.bbmodel   what everyone else sees (third person)
+  blockbench/fighter_first_person.bbmodel        what you see: the arms, seen from the middle of the SCREEN guide
 
 Every movement is worked out exactly as Blockbench shows it (body lean, smooth in-betweens and all) and written out as
 one plain pose per part, 40 times a second, so the game can't show anything different. Parts an animation doesn't touch
@@ -104,3 +107,27 @@ for anim in model['animations']:
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 for n, a in out['animations'].items(): print(f"{n}: {a['animation_length']}s, moves {', '.join(a['bones'])}")
+
+# ---- first person: where each arm is, seen from the camera (position in pixels, then the turn as a quaternion) ----
+def quaternion(m):
+    t = m[0][0] + m[1][1] + m[2][2]
+    if t > 0: r = math.sqrt(1 + t) * 2; q = [(m[2][1] - m[1][2]) / r, (m[0][2] - m[2][0]) / r, (m[1][0] - m[0][1]) / r, r / 4]
+    else:
+        i = max(range(3), key=lambda n: m[n][n]); j, k = (i + 1) % 3, (i + 2) % 3
+        r = math.sqrt(max(1e-9, 1 + m[i][i] - m[j][j] - m[k][k])) * 2; q = [0, 0, 0, (m[k][j] - m[j][k]) / r]
+        q[i] = r / 4; q[j] = (m[j][i] + m[i][j]) / r; q[k] = (m[k][i] + m[i][k]) / r
+    return q
+model = json.load(open(HERE + 'blockbench/fighter_first_person.bbmodel'))
+groups = {g['uuid']: g for g in model['groups']}
+camera = next(g['origin'] for g in model['groups'] if g['name'].startswith('SCREEN'))
+first = {}
+for anim in model['animations']:
+    frames = max(1, round(anim['length'] * RATE)); arms = {'right': [], 'left': []}
+    for i in range(frames + 1):
+        p = pose(anim, min(i / RATE, anim['length']))
+        for side, frames_ in arms.items():
+            m = p[side + '_arm'][0]
+            frames_.append([round(m[n][3] - num(camera[n]), 3) + 0.0 for n in range(3)] + [round(v, 5) + 0.0 for v in quaternion(m)])
+    first[anim['name']] = {'loop': anim['loop'] == 'loop', **arms}
+json.dump({'frames_per_second': RATE, 'animations': first}, open(HERE + 'src/main/resources/assets/splinterwood_questing/first_person/fighter.json', 'w'), separators=(',', ':'))
+print('first person:', ', '.join(first))

@@ -22,7 +22,7 @@ final class FighterInput {
     private static final int MIN_SWING = 8;
     private static int combo;
     private static long lastSwing = -1000, lastBash = -1000;
-    private static final boolean BETTER_COMBAT = ModList.get().isLoaded("bettercombat");
+    static final boolean BETTER_COMBAT = ModList.get().isLoaded("bettercombat");
 
     /** Minecraft throws clicks away while you hold a shield up, so they're picked up just before it does */
     static void beforeTick() {
