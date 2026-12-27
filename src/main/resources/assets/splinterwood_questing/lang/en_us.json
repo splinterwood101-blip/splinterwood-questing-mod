@@ -1,0 +1,8 @@
+{
+  "itemGroup.splinterwood_questing": "Splinterwood's Questing Mod",
+  "item.splinterwood_questing.short_shield": "Short Shield",
+  "item.splinterwood_questing.short_shield.tip1": "Blocks 60% of a hit",
+  "item.splinterwood_questing.short_shield.tip2": "Raise it just in time to parry",
+  "item.splinterwood_questing.short_shield.tip3": "Left-click while blocking to bash",
+  "effect.splinterwood_questing.staggered": "Staggered"
+}

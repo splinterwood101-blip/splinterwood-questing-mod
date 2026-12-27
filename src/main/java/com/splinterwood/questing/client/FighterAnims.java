@@ -1,0 +1,84 @@
+package com.splinterwood.questing.client;
+
+import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.combat.Moves;
+import com.splinterwood.questing.combat.ShieldCombat;
+import com.zigythebird.playeranim.animation.PlayerAnimResources;
+import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranim.api.PlayerAnimationAccess;
+import com.zigythebird.playeranim.api.PlayerAnimationFactory;
+import com.zigythebird.playeranimcore.animation.Animation;
+import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
+import com.zigythebird.playeranimcore.easing.EasingType;
+import com.zigythebird.playeranimcore.enums.PlayState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Plays the Blockbench animations on players, as seen from outside: a move plays once, then eases back to holding the
+ * shield up (if it's still up) or to normal. What you see in first person is FirstPerson.
+ */
+public final class FighterAnims {
+    private static final ResourceLocation LAYER = SplinterwoodQuesting.id("fighter");
+    private static final int FADE_IN = 2, FADE_OUT = 4;
+
+    /** what a player is doing: the move, when it started and when it's over (game time) */
+    private record Doing(Moves move, long start, long end) {}
+    private static final Map<Integer, Doing> DOING = new HashMap<>();
+    /** what is playing now; a move carries its start time, so doing it again restarts it */
+    private static final Map<Integer, String> PLAYING = new HashMap<>();
+
+    static void init() {
+        PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1000, player -> {
+            PlayerAnimationController c = new PlayerAnimationController(player, (controller, state, setter) -> PlayState.STOP);
+            c.setFirstPersonMode(FirstPersonMode.DISABLED);
+            return c;
+        });
+    }
+
+    static void play(AbstractClientPlayer p, Moves move) {
+        long now = p.level().getGameTime();
+        Animation a = PlayerAnimResources.getAnimation(SplinterwoodQuesting.id(move.animation()));
+        DOING.put(p.getId(), new Doing(move, now, now + (a == null ? 10 : (int) Math.ceil(a.length()))));
+        if (p == Minecraft.getInstance().player) FirstPerson.start(move);
+        update(p, now);
+    }
+
+    static void tick() {
+        var level = Minecraft.getInstance().level;
+        if (level == null) { DOING.clear(); PLAYING.clear(); return; }
+        for (AbstractClientPlayer p : level.players()) update(p, level.getGameTime());
+        DOING.keySet().removeIf(id -> level.getEntity(id) == null);
+        PLAYING.keySet().removeIf(id -> level.getEntity(id) == null);
+    }
+
+    /** the animations are made for a sword in the right hand and the shield in the left */
+    static boolean shieldInLeft(AbstractClientPlayer p) {
+        HumanoidArm arm = p.getUsedItemHand() == InteractionHand.MAIN_HAND ? p.getMainArm() : p.getMainArm().getOpposite();
+        return arm == HumanoidArm.LEFT;
+    }
+
+    private static void update(AbstractClientPlayer p, long now) {
+        int id = p.getId();
+        Doing d = DOING.get(id);
+        if (d != null && now >= d.end) { DOING.remove(id); d = null; }
+        String anim = d != null ? d.move.animation() : ShieldCombat.blocking(p) && shieldInLeft(p) ? "shield_block" : null;
+        String key = d != null ? anim + "@" + d.start : anim;
+        if (Objects.equals(key, PLAYING.get(id))) return;
+        if (!(PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)) return;
+        var fade = AbstractFadeModifier.standardFadeIn(d != null ? FADE_IN : FADE_OUT, EasingType.EASE_IN_OUT_SINE);
+        if (anim == null) c.replaceAnimationWithFade(fade, (Animation) null);
+        else if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim))) return;
+        if (key == null) PLAYING.remove(id); else PLAYING.put(id, key);
+    }
+
+    private FighterAnims() {}
+}
