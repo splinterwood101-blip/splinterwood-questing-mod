@@ -38,6 +38,7 @@ public final class GamePictures {
     private static String name;
 
     static {
+        SHOTS.add(new Shot("click", CameraType.FIRST_PERSON, Moves.SWORD_COMBO_1, 0));
         for (Moves m : Moves.values()) {
             SHOTS.add(new Shot("0", CameraType.FIRST_PERSON, m, NONE));
             SHOTS.add(new Shot("0hit", CameraType.FIRST_PERSON, m, 0));
@@ -90,7 +91,8 @@ public final class GamePictures {
         if (age == 0) {
             if (s.move.sword()) {
                 FighterInput.next(s.move);
-                FighterInput.swing(mc.player);
+                if (s.name.equals("click")) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                else FighterInput.swing(mc.player);
                 System.out.println("TEST swing " + s.name + " " + s.move + " at " + mc.level.getGameTime());
             } else FighterAnims.play(mc.player, s.move);
         }
@@ -108,14 +110,19 @@ public final class GamePictures {
             ENEMIES.clear();
             p.connection.teleport(0.5, p.getY(), 0.5, 0, 0);
             if (s.enemy == NONE) return;
-            double a = Math.toRadians(s.enemy);
+            stand(p, s.enemy);
+            if (s.name.equals("click")) stand(p, 40);
+        });
+    }
+
+    private static void stand(net.minecraft.server.level.ServerPlayer p, float angle) {
+            double a = Math.toRadians(angle);
             var m = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
             m.setNoAi(true);
             m.moveTo(0.5 - Math.sin(a) * 2.7, p.getY(), 0.5 + Math.cos(a) * 2.7, 180, 0);
             m.setYHeadRot(180);
             p.serverLevel().addFreshEntity(m);
             ENEMIES.add(m);
-        });
     }
 
     @EventBusSubscriber(modid = SplinterwoodQuesting.ID)

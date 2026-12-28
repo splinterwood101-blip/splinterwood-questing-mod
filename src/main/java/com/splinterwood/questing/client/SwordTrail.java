@@ -16,7 +16,7 @@ import org.joml.Vector3f;
 /** the faint streak behind the blade. It follows the animation itself, so it's smooth at any frame rate. */
 final class SwordTrail {
     /** how long the streak lasts (ticks), how see-through it is at its brightest, and its color */
-    private static final float LENGTH = 2.6F, STRENGTH = 0.55F;
+    private static final float LENGTH = 2.6F, STRENGTH = 0.7F;
     private static final int RED = 226, GREEN = 236, BLUE = 255;
     private static final int PIECES = 14;
     /** two points on the blade, seen from the arm's joint (pixels): a bit past the middle, and the tip */

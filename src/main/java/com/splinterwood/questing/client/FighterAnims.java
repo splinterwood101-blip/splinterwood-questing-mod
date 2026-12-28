@@ -9,7 +9,6 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
-import com.zigythebird.playeranimcore.animation.layered.modifier.SpeedModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.PlayState;
@@ -40,7 +39,7 @@ public final class FighterAnims {
     static void init() {
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1000, player -> {
             PlayerAnimationController c = new PlayerAnimationController(player, (controller, state, setter) -> PlayState.STOP);
-            c.addModifierLast(new SpeedModifier(1)); // set to 0 while a hit freezes the swing
+            c.addModifierLast(new ClockModifier(player));
             c.setFirstPersonMode(FirstPersonMode.DISABLED);
             return c;
         });
@@ -57,27 +56,21 @@ public final class FighterAnims {
     static void tick() {
         var level = Minecraft.getInstance().level;
         if (level == null) { DOING.clear(); PLAYING.clear(); SwordWrist.forget(id -> true); MoveTime.forget(id -> true); return; }
-        for (AbstractClientPlayer p : level.players()) {
-            update(p, MoveTime.of(p, 0));
-            if (!MoveTime.paused(p)) speed(p, 1);
-        };
+        for (AbstractClientPlayer p : level.players()) update(p, MoveTime.of(p, 0));;
         DOING.keySet().removeIf(id -> level.getEntity(id) == null);
         PLAYING.keySet().removeIf(id -> level.getEntity(id) == null);
         SwordWrist.forget(id -> level.getEntity(id) == null);
         MoveTime.forget(id -> level.getEntity(id) == null);
     }
 
-    /** the hit landed: everything about this player's swing stands still for a moment */
+    /** the hit landed: this player's swing stands still for a moment, with the blade on the target */
     static void pause(AbstractClientPlayer p, int ticks) {
-        if (!DOING.containsKey(p.getId())) return;
-        MoveTime.pause(p, ticks);
-        speed(p, 0);
+        Doing d = DOING.get(p.getId());
+        if (d != null && d.move.sword()) MoveTime.pause(p, d.start + contact(d.move), ticks);
     }
 
-    private static void speed(AbstractClientPlayer p, float speed) {
-        if (PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)
-            for (int i = 0; i < c.getModifierCount(); i++) if (c.getModifier(i) instanceof SpeedModifier m) m.speed = speed;
-    }
+    /** when the blade is in the middle of the cut (ticks into the animation) */
+    private static double contact(Moves m) { return switch (m) { case SWORD_COMBO_1 -> 4.2; case SWORD_COMBO_2 -> 4.0; default -> 5.7; }; }
 
     /** the animations are made for a sword in the right hand and the shield in the left */
     static boolean shieldInLeft(AbstractClientPlayer p) {

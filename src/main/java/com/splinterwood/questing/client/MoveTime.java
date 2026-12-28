@@ -24,6 +24,7 @@ final class MoveTime {
         if (c == null) CLOCKS.put(p.getId(), c = new Clock());
         c.seen = Math.max(c.seen, now);
         if (c.stoppedAt >= 0) {
+            if (now < c.stoppedAt) return now - c.lost; // about to stop
             if (now < c.until) return c.stoppedAt - c.lost;
             c.lost += c.until - c.stoppedAt;
             c.stoppedAt = -1;
@@ -31,15 +32,15 @@ final class MoveTime {
         return now - c.lost;
     }
 
-    static void pause(Player p, int length) {
+    /** stand still for this many ticks, starting when the clock reads `from` (or right now, if that's already past) */
+    static void pause(Player p, double from, float length) {
         of(p, 0);
         Clock c = CLOCKS.get(p.getId());
         if (c.stoppedAt >= 0) return;
-        c.stoppedAt = Math.clamp(c.seen, ticks, ticks + 1); // exactly what was last on screen
-        c.until = ticks + 1 + length;
+        c.stoppedAt = Math.max(Math.clamp(c.seen, ticks, ticks + 1), from + c.lost); // never jumps back from what was on screen
+        c.until = c.stoppedAt + length;
     }
 
-    static boolean paused(Player p) { of(p, 0); return CLOCKS.get(p.getId()).stoppedAt >= 0; }
     static void forget(IntPredicate gone) { CLOCKS.keySet().removeIf(gone::test); }
     private MoveTime() {}
 }
