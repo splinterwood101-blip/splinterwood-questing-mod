@@ -28,7 +28,9 @@ import java.util.List;
 @EventBusSubscriber(modid = SplinterwoodQuesting.ID, value = Dist.CLIENT)
 public final class GamePictures {
     private static final boolean ON = System.getenv("SPLINTERWOOD_PICTURES") != null;
-    private record Shot(CameraType view, Moves move) {}
+    private record Shot(String name, CameraType view, Moves move, float enemy) {} // enemy: which way it stands (degrees), or NONE
+    private static final float NONE = 1000;
+    private static final java.util.List<net.minecraft.world.entity.Mob> ENEMIES = new ArrayList<>();
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static int ticks, shot = -1, age;
     private static boolean creating;
@@ -36,7 +38,12 @@ public final class GamePictures {
     private static String name;
 
     static {
-        for (CameraType c : CameraType.values()) for (Moves m : Moves.values()) SHOTS.add(new Shot(c, m));
+        for (Moves m : Moves.values()) {
+            SHOTS.add(new Shot("0", CameraType.FIRST_PERSON, m, NONE));
+            SHOTS.add(new Shot("0hit", CameraType.FIRST_PERSON, m, 0));
+            SHOTS.add(new Shot("2", CameraType.THIRD_PERSON_FRONT, m, NONE));
+            SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, m, 38));
+        }
     }
 
     @SubscribeEvent
@@ -47,7 +54,7 @@ public final class GamePictures {
             if (creating || mc.getOverlay() != null || mc.screen == null) return;
             creating = true;
             mc.createWorldOpenFlows().createFreshLevel("pictures",
-                    new LevelSettings("pictures", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                    new LevelSettings("pictures", GameType.CREATIVE, false, Difficulty.EASY, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                     new WorldOptions(1, false, false),
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
             return;
@@ -73,15 +80,50 @@ public final class GamePictures {
                 mc.stop();
                 return;
             }
+            ready(SHOTS.get(shot));
             mc.options.setCameraType(SHOTS.get(shot).view);
             // the shield moves happen while blocking
             mc.options.keyUse.setDown(!SHOTS.get(shot).move.sword());
         }
         age++;
         Shot s = SHOTS.get(shot);
-        if (age == 0) FighterAnims.play(mc.player, s.move);
-        name = String.format("%d_%s_%02d", s.view.ordinal(), s.move.animation(), age);
+        if (age == 0) {
+            if (s.move.sword()) {
+                FighterInput.next(s.move);
+                FighterInput.swing(mc.player);
+                System.out.println("TEST swing " + s.name + " " + s.move + " at " + mc.level.getGameTime());
+            } else FighterAnims.play(mc.player, s.move);
+        }
+        if (age == 13) System.out.printf("TEST end %s %s moved %.2f%n", s.name, s.move, mc.player.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, mc.player.getY(), 0.5)));
+        name = String.format("%s_%s_%02d", s.name, s.move.animation(), age);
         part = age >= 0 ? 0 : 3;
+    }
+
+    /** back to the start, with a fresh enemy (or none) */
+    private static void ready(Shot s) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().getFirst();
+            ENEMIES.forEach(net.minecraft.world.entity.Entity::discard);
+            ENEMIES.clear();
+            p.connection.teleport(0.5, p.getY(), 0.5, 0, 0);
+            if (s.enemy == NONE) return;
+            double a = Math.toRadians(s.enemy);
+            var m = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+            m.setNoAi(true);
+            m.moveTo(0.5 - Math.sin(a) * 2.7, p.getY(), 0.5 + Math.cos(a) * 2.7, 180, 0);
+            m.setYHeadRot(180);
+            p.serverLevel().addFreshEntity(m);
+            ENEMIES.add(m);
+        });
+    }
+
+    @EventBusSubscriber(modid = SplinterwoodQuesting.ID)
+    public static final class Damage {
+        @SubscribeEvent
+        public static void hurt(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
+            if (ON) System.out.println("TEST damage " + e.getNewDamage() + " at " + e.getEntity().level().getGameTime());
+        }
     }
 
     @SubscribeEvent

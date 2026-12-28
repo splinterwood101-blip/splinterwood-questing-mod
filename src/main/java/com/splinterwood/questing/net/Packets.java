@@ -4,6 +4,7 @@ import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.client.ClientPackets;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
+import com.splinterwood.questing.combat.SwordCombat;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,20 +29,37 @@ public final class Packets {
         @Override public Type<Start> type() { return TYPE; }
     }
 
+    /** server to client: this player's swing connected, so freeze it for a moment */
+    public record Hit(int entity, int pause) implements CustomPacketPayload {
+        public static final Type<Hit> TYPE = new Type<>(SplinterwoodQuesting.id("hit"));
+        public static final StreamCodec<ByteBuf, Hit> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Hit::entity, ByteBufCodecs.VAR_INT, Hit::pause, Hit::new);
+        @Override public Type<Hit> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("1");
+        var r = e.registrar("2");
         r.playToClient(Play.TYPE, Play.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.play(p)));
+        r.playToClient(Hit.TYPE, Hit.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.hit(p)));
         r.playToServer(Start.TYPE, Start.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             Moves move = Moves.byId(p.move());
             if (move == null || !(ctx.player() instanceof ServerPlayer player)) return;
             if (move == Moves.SHIELD_BASH) ShieldCombat.startBash(player);
-            else if (move.sword()) PacketDistributor.sendToPlayersTrackingEntity(player, new Play(player.getId(), move.ordinal()));
+            else if (move.sword()) SwordCombat.start(player, move);
         }));
     }
 
     /** everyone who can see the player, and the player */
     public static void show(Player p, Moves move) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Play(p.getId(), move.ordinal()));
+    }
+
+    /** everyone but the player, who already started it on their own screen */
+    public static void showOthers(Player p, Moves move) {
+        PacketDistributor.sendToPlayersTrackingEntity(p, new Play(p.getId(), move.ordinal()));
+    }
+
+    public static void hit(Player p, int pause) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Hit(p.getId(), pause));
     }
 
     private Packets() {}

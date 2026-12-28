@@ -36,7 +36,7 @@ final class FirstPerson {
 
     /** what's playing, since when, and what it eases out of */
     private static String current = "hold";
-    private static int age;
+    private static double since;
     private static Pose fromRight, fromLeft, fromSword;
     private static int fade = 1;
     private static Moves move;
@@ -57,27 +57,33 @@ final class FirstPerson {
         fromLeft = left;
         fromSword = sword;
         current = to;
-        age = 0;
+        since = time(0);
         fade = ticks;
     }
 
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) { move = null; current = "hold"; fromRight = fromLeft = fromSword = null; age = 0; return; }
+        if (mc.player == null) { move = null; current = "hold"; fromRight = fromLeft = fromSword = null; since = 0; return; }
         if (mc.isPaused() || anims.isEmpty()) return;
-        age++;
         sinceMove++;
-        if (move != null && age >= anims.get(current).ticks()) move = null;
+        if (move != null && time(0) - since >= anims.get(current).ticks()) move = null;
         if (move != null) return;
         String want = ShieldCombat.blocking(mc.player) && FighterAnims.shieldInLeft(mc.player) ? "shield_block" : "hold";
         if (!want.equals(current)) change(want, want.equals("hold") ? 5 : 3);
     }
 
+    /** your own clock; it stands still when a hit lands */
+    private static double time(float partial) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p == null ? 0 : MoveTime.of(p, partial);
+    }
+
     private static Pose now(String part, float partial) {
         Pose.Anim a = anims.get(current);
         if (a == null) return null;
+        float age = (float) (time(partial) - since);
         Pose from = switch (part) { case "right" -> fromRight; case "left" -> fromLeft; default -> fromSword; };
-        return Pose.ease(from, a.at(part, age + partial), (age + partial) / fade);
+        return Pose.ease(from, a.at(part, age), age / fade);
     }
 
     /** the sword goes in the right hand and the short shield in the left; anything else is left to Minecraft */
@@ -93,6 +99,7 @@ final class FirstPerson {
         e.setCanceled(true);
 
         PoseStack pose = e.getPoseStack();
+        if (right && move != null && move.sword()) SwordTrail.draw(pose, e.getMultiBufferSource(), anims.get(current), move, (float) (time(e.getPartialTick()) - since));
         pose.pushPose();
         // Minecraft lowers the hand while you switch items, but also after every hit: only the first is wanted
         float lowered = e.getEquipProgress() * (right ? Mth.clamp((sinceMove - 14) / 4F, 0, 1) : 1);

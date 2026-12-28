@@ -11,5 +11,9 @@ public final class ClientPackets {
         var level = Minecraft.getInstance().level;
         if (move != null && level != null && level.getEntity(p.entity()) instanceof AbstractClientPlayer player) FighterAnims.play(player, move);
     }
+    public static void hit(Packets.Hit p) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(p.entity()) instanceof AbstractClientPlayer player) FighterAnims.pause(player, p.pause());
+    }
     private ClientPackets() {}
 }

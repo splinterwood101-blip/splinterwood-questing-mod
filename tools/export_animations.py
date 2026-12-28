@@ -134,7 +134,9 @@ for n, a in out['animations'].items(): print(f"{n}: {a['animation_length']}s, mo
 wrist = {}
 for anim in model['animations']:
     frames = max(1, round(anim['length'] * RATE))
-    wrist[anim['name']] = {'loop': anim['loop'] == 'loop', 'sword': [sword(pose(anim, min(i / RATE, anim['length']))) for i in range(frames + 1)]}
+    poses = [pose(anim, min(i / RATE, anim['length'])) for i in range(frames + 1)]
+    # 'right' is where the sword arm is (measured from between the feet): the trail needs it
+    wrist[anim['name']] = {'loop': anim['loop'] == 'loop', 'right': [frame([p['right_arm'][0][n][3] for n in range(3)], p['right_arm'][0]) for p in poses], 'sword': [sword(p) for p in poses]}
 def save(name, anims):
     path = HERE + 'src/main/resources/assets/splinterwood_questing/fighter/' + name + '.json'
     os.makedirs(os.path.dirname(path), exist_ok=True)

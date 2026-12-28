@@ -9,6 +9,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
+import com.zigythebird.playeranimcore.animation.layered.modifier.SpeedModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.PlayState;
@@ -30,8 +31,8 @@ public final class FighterAnims {
     private static final ResourceLocation LAYER = SplinterwoodQuesting.id("fighter");
     private static final int FADE_IN = 2, FADE_OUT = 4;
 
-    /** what a player is doing: the move, when it started and when it's over (game time) */
-    private record Doing(Moves move, long start, long end) {}
+    /** what a player is doing: the move, when it started and when it's over (on the player's own clock) */
+    private record Doing(Moves move, double start, double end) {}
     private static final Map<Integer, Doing> DOING = new HashMap<>();
     /** what is playing now; a move carries its start time, so doing it again restarts it */
     private static final Map<Integer, String> PLAYING = new HashMap<>();
@@ -39,13 +40,14 @@ public final class FighterAnims {
     static void init() {
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1000, player -> {
             PlayerAnimationController c = new PlayerAnimationController(player, (controller, state, setter) -> PlayState.STOP);
+            c.addModifierLast(new SpeedModifier(1)); // set to 0 while a hit freezes the swing
             c.setFirstPersonMode(FirstPersonMode.DISABLED);
             return c;
         });
     }
 
     static void play(AbstractClientPlayer p, Moves move) {
-        long now = p.level().getGameTime();
+        double now = MoveTime.of(p, 0);
         Animation a = PlayerAnimResources.getAnimation(SplinterwoodQuesting.id(move.animation()));
         DOING.put(p.getId(), new Doing(move, now, now + (a == null ? 10 : (int) Math.ceil(a.length()))));
         if (p == Minecraft.getInstance().player) FirstPerson.start(move);
@@ -54,11 +56,27 @@ public final class FighterAnims {
 
     static void tick() {
         var level = Minecraft.getInstance().level;
-        if (level == null) { DOING.clear(); PLAYING.clear(); SwordWrist.forget(id -> true); return; }
-        for (AbstractClientPlayer p : level.players()) update(p, level.getGameTime());
+        if (level == null) { DOING.clear(); PLAYING.clear(); SwordWrist.forget(id -> true); MoveTime.forget(id -> true); return; }
+        for (AbstractClientPlayer p : level.players()) {
+            update(p, MoveTime.of(p, 0));
+            if (!MoveTime.paused(p)) speed(p, 1);
+        };
         DOING.keySet().removeIf(id -> level.getEntity(id) == null);
         PLAYING.keySet().removeIf(id -> level.getEntity(id) == null);
         SwordWrist.forget(id -> level.getEntity(id) == null);
+        MoveTime.forget(id -> level.getEntity(id) == null);
+    }
+
+    /** the hit landed: everything about this player's swing stands still for a moment */
+    static void pause(AbstractClientPlayer p, int ticks) {
+        if (!DOING.containsKey(p.getId())) return;
+        MoveTime.pause(p, ticks);
+        speed(p, 0);
+    }
+
+    private static void speed(AbstractClientPlayer p, float speed) {
+        if (PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)
+            for (int i = 0; i < c.getModifierCount(); i++) if (c.getModifier(i) instanceof SpeedModifier m) m.speed = speed;
     }
 
     /** the animations are made for a sword in the right hand and the shield in the left */
@@ -67,7 +85,7 @@ public final class FighterAnims {
         return arm == HumanoidArm.LEFT;
     }
 
-    private static void update(AbstractClientPlayer p, long now) {
+    private static void update(AbstractClientPlayer p, double now) {
         int id = p.getId();
         Doing d = DOING.get(id);
         if (d != null && now >= d.end) { DOING.remove(id); d = null; }
@@ -79,7 +97,7 @@ public final class FighterAnims {
         if (anim == null) c.replaceAnimationWithFade(fade, (Animation) null);
         else if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim))) return;
         if (key == null) PLAYING.remove(id); else PLAYING.put(id, key);
-        SwordWrist.change(p, anim, d != null ? FADE_IN : FADE_OUT);
+        SwordWrist.change(p, d == null ? null : d.move, anim, d != null ? FADE_IN : FADE_OUT);
     }
 
     private FighterAnims() {}
