@@ -24,14 +24,15 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** GitHub only: opens a flat world, plays every move slowly in each view, and saves a picture of every tick */
+/** GitHub only: opens a flat world, plays every move slowly in each view, and saves pictures (3 a tick: 60 a second) */
 @EventBusSubscriber(modid = SplinterwoodQuesting.ID, value = Dist.CLIENT)
 public final class GamePictures {
     private static final boolean ON = System.getenv("SPLINTERWOOD_PICTURES") != null;
     private record Shot(CameraType view, Moves move) {}
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static int ticks, shot = -1, age;
-    private static boolean creating, due;
+    private static boolean creating;
+    private static int part = 3;
     private static String name;
 
     static {
@@ -53,6 +54,7 @@ public final class GamePictures {
         }
         ticks++;
         if (ticks == 20) {
+            mc.player.connection.sendCommand("gamerule sendCommandFeedback false");
             mc.player.connection.sendCommand("time set noon");
             var server = mc.getSingleplayerServer();
             server.execute(() -> {
@@ -61,7 +63,7 @@ public final class GamePictures {
                 p.setItemInHand(InteractionHand.OFF_HAND, SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance());
             });
         }
-        if (ticks == 40) { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.connection.sendCommand("tick rate 4"); }
+        if (ticks == 40) { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.connection.sendCommand("tick rate 2"); }
         if (ticks < 60) return;
         if (shot < 0 || age > 13) {
             shot++;
@@ -78,16 +80,15 @@ public final class GamePictures {
         age++;
         Shot s = SHOTS.get(shot);
         if (age == 0) FighterAnims.play(mc.player, s.move);
-        name = String.format("%d_%s_%02d.png", s.view.ordinal(), s.move.animation(), age);
-        due = age >= 0;
+        name = String.format("%d_%s_%02d", s.view.ordinal(), s.move.animation(), age);
+        part = age >= 0 ? 0 : 3;
     }
 
     @SubscribeEvent
     public static void frame(RenderFrameEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (!ON || !due || mc.player == null) return;
-        due = false;
-        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), c -> {});
+        if (!ON || part > 2 || mc.player == null || e.getPartialTick().getGameTimeDeltaPartialTick(false) < part / 3F) return;
+        Screenshot.grab(mc.gameDirectory, name + "_" + part++ + ".png", mc.getMainRenderTarget(), c -> {});
     }
     private GamePictures() {}
 }
