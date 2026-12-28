@@ -116,6 +116,9 @@ public final class GamePictures {
             case 10 -> { state("joined"); picture("screen_1_class"); }
             case 12 -> press("Begin");
             case 19 -> mc.player.connection.sendCommand("gamemode survival");
+            case 20 -> { var sv = mc.getSingleplayerServer(); sv.execute(() -> sv.getPlayerList().getPlayers().getFirst().getInventory().setItem(1, Items.IRON_PICKAXE.getDefaultInstance())); }
+            case 22 -> mc.player.getInventory().selected = 1;
+            case 28 -> { picture("hold_0_minecraft"); mc.player.getInventory().selected = 0; }
             case 30 -> state("chosen");
             case 32 -> mc.player.connection.sendCommand("splinterwood xp 160");
             case 40 -> { state("after xp"); picture("screen_2_hud"); net.minecraft.client.KeyMapping.click(ClientSetup.CHARACTER_KEY.getKey()); }
@@ -132,6 +135,12 @@ public final class GamePictures {
             case 99 -> { mc.player.respawn(); mc.setScreen(null); }
             case 104 -> { state("after dying"); picture("screen_8_hud"); }
             case 105 -> mc.player.connection.sendCommand("gamemode creative");
+            case 106 -> { var sv = mc.getSingleplayerServer(); sv.execute(() -> {
+                var p = sv.getPlayerList().getPlayers().getFirst();
+                p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance());
+                p.setItemInHand(InteractionHand.OFF_HAND, SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance()); }); }
+            case 114 -> { picture("hold_1_first"); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }
+            case 117 -> picture("hold_2_third");
             default -> {}
         }
     }
