@@ -111,6 +111,7 @@ public final class GamePictures {
 
     /** the class screen and the character sheet, used the way a player would */
     private static void screens(Minecraft mc) {
+        mc.getToasts().clear();
         switch (ticks) {
             case 10 -> { state("joined"); picture("screen_1_class"); }
             case 12 -> press("Begin");
@@ -127,6 +128,9 @@ public final class GamePictures {
             case 80 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); mc.setScreen(new ClassScreen()); }
             case 86 -> { picture("screen_6_small_class"); mc.setScreen(new CharacterScreen()); }
             case 92 -> { picture("screen_7_small_sheet"); mc.setScreen(null); mc.getWindow().setWindowed(854, 480); }
+            case 95 -> mc.player.connection.sendCommand("kill");
+            case 99 -> { mc.player.respawn(); mc.setScreen(null); }
+            case 104 -> { state("after dying"); picture("screen_8_hud"); }
             case 105 -> mc.player.connection.sendCommand("gamemode creative");
             default -> {}
         }

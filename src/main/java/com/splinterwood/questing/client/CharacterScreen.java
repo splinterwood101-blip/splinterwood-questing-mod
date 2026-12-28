@@ -14,7 +14,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 /** your class, level and stats, and where you spend stat points. Nothing is final until you press Confirm. */
@@ -91,8 +90,8 @@ final class CharacterScreen extends Screen {
         Ui.bar(g, bx, y + 9, bw, 6, top ? 1 : p.xp / (float) p.needed(), Ui.GAIN);
 
         if (side > 0) {
-            Ui.inset(g, x + 8, y + 22, side - 8, h - 76);
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 9, y + 23, x + side - 1, y + h - 55, 48, 0.0625F, mouseX, mouseY, minecraft.player);
+            Ui.inset(g, x + 8, y + 22, side - 8, h - 72);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 9, y + 23, x + side - 1, y + h - 51, 48, 0.0625F, mouseX, mouseY, minecraft.player);
         }
         Ui.header(g, text("body"), left, y + 23, col);
         Ui.header(g, text("attack"), left + col + 10, y + 23, col);
@@ -106,25 +105,19 @@ final class CharacterScreen extends Screen {
             g.drawString(font, v, sx + col - 15 - font.width(v), sy + 1, adding[s.ordinal()] > 0 ? Ui.GAIN : Ui.TEXT, false);
         }
 
-        // what the stat under the mouse does
-        int dx = left + col + 10, dy = stats + 5 * ROW + 1, room = y + h - 32 - dy;
-        Ui.inset(g, x + 8, y + h - 50, w - 16, 22);
-        g.drawString(font, shown.label(), x + 13, y + h - 47, Ui.BRASS, false);
+        // the stat under the mouse: what it's for (under the attack stats), and what it does for you right now
+        int line = stats + 5 * ROW + 3;
+        for (FormattedCharSequence part : font.split(shown.about(), col)) {
+            g.drawString(font, part, left + col + 10, line, Ui.MUTED, false);
+            line += 9;
+        }
+        Ui.inset(g, x + 8, y + h - 45, w - 16, 15);
         Component now = Ui.effect(shown, c), next = Ui.effect(shown, then);
-        if (now != null) {
-            Component line = adding[shown.ordinal()] > 0 || !next.getString().equals(now.getString()) ? text("after", next) : text("now", now);
-            g.drawString(font, line, x + w - 13 - font.width(line), y + h - 47, line.getString().equals(text("now", now).getString()) ? Ui.TEXT : Ui.GAIN, false);
-        }
-        List<FormattedCharSequence> about = font.split(shown.about(), w - 26);
-        if (about.size() == 1) g.drawString(font, about.getFirst(), x + 13, y + h - 38, Ui.MUTED, false);
-        else { // too long for one line here: all of it goes under the attack stats
-            int line = dy;
-            for (FormattedCharSequence s : font.split(shown.about(), col)) {
-                if (line + 9 > y + h - 51) break;
-                g.drawString(font, s, dx, line, Ui.MUTED, false);
-                line += 9;
-            }
-        }
+        boolean changed = now != null && !next.getString().equals(now.getString());
+        Component effect = now == null ? shown.label() : changed ? text("after", next) : text("now", now);
+        int ex = x + w - 13 - font.width(effect);
+        if (now != null) g.drawString(font, effect, ex, y + h - 41, changed ? Ui.GAIN : Ui.TEXT, false);
+        if (now == null || x + 13 + font.width(shown.label()) + 6 < ex) g.drawString(font, shown.label(), x + 13, y + h - 41, Ui.BRASS, false);
 
         g.drawString(font, text("points", unspent()), x + 8, y + h - 19, unspent() > 0 ? Ui.GAIN : Ui.MUTED, false);
         Component perks = text("perks", p.perks);
