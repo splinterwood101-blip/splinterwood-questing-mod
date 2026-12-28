@@ -69,6 +69,13 @@ public final class FighterAnims {
         if (d != null && d.move.sword()) MoveTime.pause(p, d.start + contact(d.move), ticks);
     }
 
+    /** for testing: how far (ticks) the arms are ahead of the sword; NaN when no move is playing */
+    static double drift(AbstractClientPlayer p) {
+        Doing d = DOING.get(p.getId());
+        if (d == null || !(PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)) return Double.NaN;
+        return c.getAnimationTicks() - (MoveTime.of(p, MoveTime.partial()) - d.start);
+    }
+
     /** when the blade is in the middle of the cut (ticks into the animation) */
     private static double contact(Moves m) { return switch (m) { case SWORD_COMBO_1 -> 4.2; case SWORD_COMBO_2 -> 4.0; default -> 5.7; }; }
 
@@ -86,6 +93,7 @@ public final class FighterAnims {
         String key = d != null ? anim + "@" + d.start : anim;
         if (Objects.equals(key, PLAYING.get(id))) return;
         if (!(PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)) return;
+        for (int i = 0; i < c.getModifierCount(); i++) if (c.getModifier(i) instanceof ClockModifier m) m.restart();
         var fade = AbstractFadeModifier.standardFadeIn(d != null ? FADE_IN : FADE_OUT, EasingType.EASE_IN_OUT_SINE);
         if (anim == null) c.replaceAnimationWithFade(fade, (Animation) null);
         else if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim))) return;

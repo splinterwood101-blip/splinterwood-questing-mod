@@ -137,6 +137,7 @@ public final class GamePictures {
     public static void frame(RenderFrameEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (!ON || part > 2 || mc.player == null || e.getPartialTick().getGameTimeDeltaPartialTick(false) < part / 3F) return;
+        if (name.startsWith("2")) System.out.printf("TEST drift %s_%d %.3f%n", name, part, FighterAnims.drift(mc.player));
         Screenshot.grab(mc.gameDirectory, name + "_" + part++ + ".png", mc.getMainRenderTarget(), c -> {});
     }
     private GamePictures() {}

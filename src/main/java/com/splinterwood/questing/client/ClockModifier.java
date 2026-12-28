@@ -12,6 +12,12 @@ final class ClockModifier extends AbstractModifier {
 
     ClockModifier(Player player) { this.player = player; }
 
+    /** a new animation starts now: whatever time passed before it doesn't count */
+    void restart() {
+        last = MoveTime.of(player, 0);
+        part = 0;
+    }
+
     @Override
     public void tick(AnimationData state) {} // only the clock moves the animation, once per frame
 
