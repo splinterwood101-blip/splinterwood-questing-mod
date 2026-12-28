@@ -1,11 +1,16 @@
 package com.splinterwood.questing.net;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.character.CharacterData;
+import com.splinterwood.questing.character.Characters;
+import com.splinterwood.questing.character.PlayerClass;
 import com.splinterwood.questing.client.ClientPackets;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.SwordCombat;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -13,6 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+import java.util.List;
 
 public final class Packets {
     /** server to client: this player does this move */
@@ -36,8 +43,46 @@ public final class Packets {
         @Override public Type<Hit> type() { return TYPE; }
     }
 
+    /** server to client: your character, whole */
+    public record Sync(CompoundTag data) implements CustomPacketPayload {
+        public static final Type<Sync> TYPE = new Type<>(SplinterwoodQuesting.id("character"));
+        public static final StreamCodec<ByteBuf, Sync> CODEC = ByteBufCodecs.TRUSTED_COMPOUND_TAG.map(Sync::new, Sync::data);
+        @Override public Type<Sync> type() { return TYPE; }
+    }
+
+    public record StaminaNow(float value, float max) implements CustomPacketPayload {
+        public static final Type<StaminaNow> TYPE = new Type<>(SplinterwoodQuesting.id("stamina"));
+        public static final StreamCodec<ByteBuf, StaminaNow> CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, StaminaNow::value, ByteBufCodecs.FLOAT, StaminaNow::max, StaminaNow::new);
+        @Override public Type<StaminaNow> type() { return TYPE; }
+    }
+
+    public record XpGained(int amount) implements CustomPacketPayload {
+        public static final Type<XpGained> TYPE = new Type<>(SplinterwoodQuesting.id("xp_gained"));
+        public static final StreamCodec<ByteBuf, XpGained> CODEC = ByteBufCodecs.VAR_INT.map(XpGained::new, XpGained::amount);
+        @Override public Type<XpGained> type() { return TYPE; }
+    }
+
+    /** client to server */
+    public record Choose(int playerClass) implements CustomPacketPayload {
+        public static final Type<Choose> TYPE = new Type<>(SplinterwoodQuesting.id("choose_class"));
+        public static final StreamCodec<ByteBuf, Choose> CODEC = ByteBufCodecs.VAR_INT.map(Choose::new, Choose::playerClass);
+        @Override public Type<Choose> type() { return TYPE; }
+    }
+
+    /** client to server: points to add, one number per stat */
+    public record Spend(List<Integer> points) implements CustomPacketPayload {
+        public static final Type<Spend> TYPE = new Type<>(SplinterwoodQuesting.id("spend_points"));
+        public static final StreamCodec<ByteBuf, Spend> CODEC = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)).map(Spend::new, Spend::points);
+        @Override public Type<Spend> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("2");
+        var r = e.registrar("3");
+        r.playToClient(Sync.TYPE, Sync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.character(p)));
+        r.playToClient(StaminaNow.TYPE, StaminaNow.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.stamina(p)));
+        r.playToClient(XpGained.TYPE, XpGained.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.xp(p)));
+        r.playToServer(Choose.TYPE, Choose.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Characters.choose(s, PlayerClass.byId(p.playerClass())); }));
+        r.playToServer(Spend.TYPE, Spend.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Characters.spend(s, p.points()); }));
         r.playToClient(Play.TYPE, Play.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.play(p)));
         r.playToClient(Hit.TYPE, Hit.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.hit(p)));
         r.playToServer(Start.TYPE, Start.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
@@ -61,6 +106,12 @@ public final class Packets {
     public static void hit(Player p, int pause) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Hit(p.getId(), pause));
     }
+
+    public static void sync(ServerPlayer p, CharacterData d) {
+        CharacterData.CODEC.encodeStart(NbtOps.INSTANCE, d).ifSuccess(t -> PacketDistributor.sendToPlayer(p, new Sync((CompoundTag) t)));
+    }
+    public static void stamina(ServerPlayer p, float value, float max) { PacketDistributor.sendToPlayer(p, new StaminaNow(value, max)); }
+    public static void xp(ServerPlayer p, int amount) { PacketDistributor.sendToPlayer(p, new XpGained(amount)); }
 
     private Packets() {}
 }

@@ -1,20 +1,31 @@
 package com.splinterwood.questing.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.splinterwood.questing.SplinterwoodQuesting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = SplinterwoodQuesting.ID, dist = Dist.CLIENT)
 public final class ClientSetup {
+    static final KeyMapping CHARACTER_KEY = new KeyMapping("key.splinterwood_questing.character", InputConstants.KEY_K, "key.categories.splinterwood_questing");
+
     public ClientSetup(IEventBus bus) {
+        bus.addListener((RegisterKeyMappingsEvent e) -> e.register(CHARACTER_KEY));
+        bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.AIR_LEVEL, SplinterwoodQuesting.id("stamina"), Hud::render));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientCharacter.forget());
         FighterAnims.init();
         bus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) m -> { FirstPerson.load(m); SwordWrist.load(m); }));
         bus.addListener((EntityRenderersEvent.AddLayers e) -> e.getSkins().forEach(skin -> {
@@ -22,7 +33,7 @@ public final class ClientSetup {
         }));
         NeoForge.EVENT_BUS.addListener(FirstPerson::render);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> FighterInput.beforeTick());
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { if (!Minecraft.getInstance().isPaused()) MoveTime.tick(); FighterAnims.tick(); FirstPerson.tick(); });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { if (!Minecraft.getInstance().isPaused()) MoveTime.tick(); FighterAnims.tick(); FirstPerson.tick(); ClientCharacter.tick(); });
         NeoForge.EVENT_BUS.addListener(FighterInput::attack);
     }
 }

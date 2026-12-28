@@ -15,5 +15,8 @@ public final class ClientPackets {
         var level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(p.entity()) instanceof AbstractClientPlayer player) FighterAnims.pause(player, p.pause());
     }
+    public static void character(Packets.Sync p) { ClientCharacter.receive(p.data()); }
+    public static void stamina(Packets.StaminaNow p) { ClientCharacter.stamina(p.value(), p.max()); }
+    public static void xp(Packets.XpGained p) { ClientCharacter.gained(p.amount()); }
     private ClientPackets() {}
 }

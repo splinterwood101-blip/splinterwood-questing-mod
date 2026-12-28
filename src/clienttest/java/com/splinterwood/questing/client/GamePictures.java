@@ -39,12 +39,8 @@ public final class GamePictures {
 
     static {
         SHOTS.add(new Shot("click", CameraType.FIRST_PERSON, Moves.SWORD_COMBO_1, 0));
-        for (Moves m : Moves.values()) {
-            SHOTS.add(new Shot("0", CameraType.FIRST_PERSON, m, NONE));
-            SHOTS.add(new Shot("0hit", CameraType.FIRST_PERSON, m, 0));
-            SHOTS.add(new Shot("2", CameraType.THIRD_PERSON_FRONT, m, NONE));
-            SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, m, 38));
-        }
+        SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, Moves.SWORD_COMBO_1, 38));
+        SHOTS.add(new Shot("bash", CameraType.FIRST_PERSON, Moves.SHIELD_BASH, 0));
     }
 
     @SubscribeEvent
@@ -61,18 +57,13 @@ public final class GamePictures {
             return;
         }
         ticks++;
+        screens(mc);
         if (ticks == 20) {
             mc.player.connection.sendCommand("gamerule sendCommandFeedback false");
             mc.player.connection.sendCommand("time set noon");
-            var server = mc.getSingleplayerServer();
-            server.execute(() -> {
-                var p = server.getPlayerList().getPlayers().getFirst();
-                p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance());
-                p.setItemInHand(InteractionHand.OFF_HAND, SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance());
-            });
         }
-        if (ticks == 40) { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.connection.sendCommand("tick rate 2"); }
-        if (ticks < 60) return;
+        if (ticks == 119) { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.connection.sendCommand("tick rate 2"); }
+        if (ticks < 135) return;
         if (shot < 0 || age > 13) {
             shot++;
             age = -2;
@@ -94,11 +85,50 @@ public final class GamePictures {
                 if (s.name.equals("click")) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                 else FighterInput.swing(mc.player);
                 System.out.println("TEST swing " + s.name + " " + s.move + " at " + mc.level.getGameTime());
-            } else FighterAnims.play(mc.player, s.move);
+            } else if (s.name.equals("bash")) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+            else FighterAnims.play(mc.player, s.move);
         }
+        if (age == 13) state(s.name);
         if (age == 13) System.out.printf("TEST end %s %s moved %.2f%n", s.name, s.move, mc.player.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, mc.player.getY(), 0.5)));
         name = String.format("%s_%s_%02d", s.name, s.move.animation(), age);
         part = age >= 0 ? 0 : 3;
+    }
+
+    private static void picture(String name) { Screenshot.grab(Minecraft.getInstance().gameDirectory, name + ".png", Minecraft.getInstance().getMainRenderTarget(), c -> {}); }
+    private static void press(String text) {
+        var screen = Minecraft.getInstance().screen;
+        if (screen != null) for (var c : screen.children())
+            if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().startsWith(text)) { b.onPress(); System.out.println("TEST pressed " + text); return; }
+        System.out.println("TEST could not press " + text + " on " + screen);
+    }
+    private static void state(String when) {
+        var c = ClientCharacter.get();
+        System.out.println("TEST " + when + ": " + c.origin + (c.chosen() ? " level " + c.progress().level + " xp " + c.progress().xp + " points " + c.progress().points + " spent " + c.progress().spent : "")
+                + " hearts " + Minecraft.getInstance().player.getHealth() + "/" + Minecraft.getInstance().player.getMaxHealth() + " stamina " + ClientCharacter.stamina + "/" + ClientCharacter.maxStamina
+                + " hands " + Minecraft.getInstance().player.getMainHandItem() + " + " + Minecraft.getInstance().player.getOffhandItem());
+    }
+
+    /** the class screen and the character sheet, used the way a player would */
+    private static void screens(Minecraft mc) {
+        switch (ticks) {
+            case 10 -> { state("joined"); picture("screen_1_class"); }
+            case 12 -> press("Begin");
+            case 19 -> mc.player.connection.sendCommand("gamemode survival");
+            case 30 -> state("chosen");
+            case 32 -> mc.player.connection.sendCommand("splinterwood xp 160");
+            case 40 -> { state("after xp"); picture("screen_2_hud"); net.minecraft.client.KeyMapping.click(ClientSetup.CHARACTER_KEY.getKey()); }
+            case 48 -> picture("screen_3_sheet");
+            case 50 -> { press("+"); press("+"); press("+"); }
+            case 54 -> picture("screen_4_adding");
+            case 56 -> press("Confirm");
+            case 66 -> { state("spent"); picture("screen_5_confirmed"); mc.setScreen(null); }
+            case 70 -> { mc.getWindow().setWindowed(640, 480); }
+            case 80 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); mc.setScreen(new ClassScreen()); }
+            case 86 -> { picture("screen_6_small_class"); mc.setScreen(new CharacterScreen()); }
+            case 92 -> { picture("screen_7_small_sheet"); mc.setScreen(null); mc.getWindow().setWindowed(854, 480); }
+            case 105 -> mc.player.connection.sendCommand("gamemode creative");
+            default -> {}
+        }
     }
 
     /** back to the start, with a fresh enemy (or none) */
@@ -121,6 +151,7 @@ public final class GamePictures {
             m.setNoAi(true);
             m.moveTo(0.5 - Math.sin(a) * 2.7, p.getY(), 0.5 + Math.cos(a) * 2.7, 180, 0);
             m.setYHeadRot(180);
+            if (s.name.equals("click")) m.setHealth(3); // so the first hit kills it
             p.serverLevel().addFreshEntity(m);
             ENEMIES.add(m);
     }

@@ -1,5 +1,6 @@
 package com.splinterwood.questing.client;
 
+import com.splinterwood.questing.character.Stamina;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.SwordCombat;
@@ -51,6 +52,7 @@ final class FighterInput {
         boolean clicked = false;
         while (mc.options.keyAttack.consumeClick()) clicked = true;
         if (!clicked || now - lastBash < ShieldCombat.BASH_REST || !FighterAnims.shieldInLeft(p)) return;
+        if (!ClientCharacter.enough(Stamina.BASH)) return;
         lastBash = now;
         push(p, p.calculateViewVector(0, p.getYRot()), p.onGround() ? 0.9 : 0.45);
         PacketDistributor.sendToServer(new Packets.Start(Moves.SHIELD_BASH.ordinal()));

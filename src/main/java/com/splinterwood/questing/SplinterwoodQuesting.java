@@ -1,5 +1,7 @@
 package com.splinterwood.questing;
 
+import com.splinterwood.questing.character.CharacterData;
+import com.splinterwood.questing.character.ExtraLoot;
 import com.splinterwood.questing.combat.ShortShieldItem;
 import com.splinterwood.questing.combat.StaggeredEffect;
 import com.splinterwood.questing.net.Packets;
@@ -36,6 +38,8 @@ public final class SplinterwoodQuesting {
         ITEMS.register(bus);
         EFFECTS.register(bus);
         TABS.register(bus);
+        CharacterData.TYPES.register(bus);
+        ExtraLoot.TYPES.register(bus);
         bus.addListener(Packets::register);
     }
 

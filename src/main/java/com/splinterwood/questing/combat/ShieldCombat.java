@@ -1,6 +1,7 @@
 package com.splinterwood.questing.combat;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.character.Stamina;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,8 @@ public final class ShieldCombat {
     /** lower and raise the shield again faster than this and there's no parry (so it can't be spammed) */
     public static final int PARRY_REST = 20;
     public static final int PARRY_STUN = 40, BASH_STUN = 20;
-    public static final int BASH_REST = 40;
+    /** a bash can't cut off the one before it (its real limit is stamina) */
+    public static final int BASH_REST = 12;
     public static final float BASH_DAMAGE = 4;
     /** the part of the bash animation (in ticks) where the shield is thrust out */
     private static final int BASH_FROM = 3, BASH_TO = 7;
@@ -109,7 +111,7 @@ public final class ShieldCombat {
         State s = state(p);
         long now = p.level().getGameTime();
         // a little slack, because the player's own clock can run slightly ahead of the server's
-        if (!blocking(p) || now - s.bashAt < BASH_REST - 5) return;
+        if (!blocking(p) || now - s.bashAt < BASH_REST - 3 || !Stamina.use(p, Stamina.BASH)) return;
         s.bashAt = now;
         s.bashed.clear();
         Packets.show(p, Moves.SHIELD_BASH);
