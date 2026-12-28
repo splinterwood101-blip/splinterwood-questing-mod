@@ -22,7 +22,11 @@ final class ClientCharacter {
     static CharacterData get() { return data == null ? new CharacterData() : data; }
 
     static void receive(CompoundTag tag) {
-        CharacterData.CODEC.parse(NbtOps.INSTANCE, tag).ifSuccess(d -> { data = d; waiting = false; });
+        CharacterData.CODEC.parse(NbtOps.INSTANCE, tag).ifSuccess(d -> {
+            data = d;
+            waiting = false;
+            if (!d.chosen() && Minecraft.getInstance().screen instanceof CharacterScreen s) s.onClose();
+        });
     }
     static void stamina(float value, float max) { stamina = value; maxStamina = max; }
     static void gained(int amount) {

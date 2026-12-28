@@ -31,6 +31,7 @@ final class CharacterScreen extends Screen {
 
     @Override
     protected void init() {
+        if (!ClientCharacter.get().chosen()) { minecraft.execute(this::onClose); return; }
         w = Math.min(width - 16, 392);
         h = Math.min(height - 10, 218);
         x = (width - w) / 2;
@@ -59,6 +60,7 @@ final class CharacterScreen extends Screen {
 
     @Override public void tick() { update(); }
     private void update() {
+        if (confirm == null) return;
         boolean any = Arrays.stream(adding).anyMatch(n -> n > 0);
         confirm.active = undo.active = any;
         pluses.forEach((s, b) -> b.active = unspent() > 0 && ClientCharacter.get().stat(s) + adding[s.ordinal()] < Stat.MAX);
@@ -75,6 +77,7 @@ final class CharacterScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.renderBackground(g, mouseX, mouseY, partial);
+        if (confirm == null) return;
         update();
         CharacterData c = ClientCharacter.get(), then = after();
         CharacterData.Progress p = c.progress();

@@ -56,6 +56,7 @@ public final class GamePictures {
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
             return;
         }
+        if (ticks == 0 && !(mc.screen instanceof ClassScreen)) return;
         ticks++;
         screens(mc);
         if (ticks == 20) {
