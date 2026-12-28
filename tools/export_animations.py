@@ -78,10 +78,13 @@ def animations(kind):
         model = json.load(open(HERE + f'blockbench/{name}_{kind}.bbmodel'))
         groups = {g['uuid']: g for g in model['groups']}
         yield from model['animations']
+def undo(m):
+    r = [[m[j][i] for j in range(3)] for i in range(3)]
+    return [r[i] + [-sum(r[i][k] * m[k][3] for k in range(3))] for i in range(3)] + [[0, 0, 0, 1]]
 def pose(anim, t):
     """part -> (its matrix, how far its joint moved, whether it or something above it is animated, whether it is itself)"""
     out, arm = {}, None
-    def walk(nodes, parent, pivot, moved):
+    def walk(nodes, parent, pivot, moved, holder=None):
         nonlocal arm
         for node in nodes:
             if isinstance(node, str): continue
@@ -93,7 +96,11 @@ def pose(anim, t):
             if g['name'] in PARTS: out[PARTS[g['name']]] = (m, [m[i][3] - o[i] for i in range(3)], moved or own, own)
             if g['name'] == 'Right Arm': arm = (m, o)
             if g['name'] in ('Sword Wrist', 'Weapon Wrist'): out['sword'] = (arm, m, o)
-            walk(node['children'], m, o, moved or own)
+            elif holder and own:
+                # the weapon itself was moved inside the wrist too: the same as the wrist having done it
+                rest = matrix([num(v) for v in g.get('rotation') or [0] * 3], [a - b for a, b in zip(o, holder)])
+                out['sword'] = (arm, mul(m, undo(rest)), holder)
+            walk(node['children'], m, o, moved or own, o if g['name'] in ('Sword Wrist', 'Weapon Wrist') else None)
     walk(model['outliner'], matrix([0] * 3, [0] * 3), [0] * 3, False)
     return out
 

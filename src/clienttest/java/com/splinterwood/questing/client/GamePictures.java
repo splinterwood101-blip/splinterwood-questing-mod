@@ -81,7 +81,7 @@ public final class GamePictures {
                 mc.stop();
                 return;
             }
-            age = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? -14 : -4;
+            age = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? -14 : -8;
             ready(SHOTS.get(shot));
             mc.options.setCameraType(SHOTS.get(shot).view);
             // the shield moves happen while blocking
@@ -99,6 +99,7 @@ public final class GamePictures {
         }
         if (s.move == Moves.TRIDENT_THROW && age == -10) mc.options.keyUse.setDown(true);
         if (s.move == Moves.TRIDENT_THROW && age == -1) { state("aiming " + mc.player.isUsingItem()); picture(s.name + "_aim"); }
+        if (age == -1 && s.move.swing()) picture(s.name + "_" + s.move.animation() + "_idle");
         if (age == 0) {
             if (s.move.swing()) {
                 FighterInput.next(s.move);

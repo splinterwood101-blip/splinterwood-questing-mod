@@ -2937,9 +2937,9 @@
   "display": {
     "thirdperson_righthand": {
       "rotation": [
+        -50.113,
         90.0,
-        90.0,
-        -105.113
+        0.0
       ],
       "translation": [
         0.475,
@@ -2954,9 +2954,9 @@
     },
     "thirdperson_lefthand": {
       "rotation": [
+        -50.113,
         90.0,
-        90.0,
-        -105.113
+        0.0
       ],
       "translation": [
         0.475,

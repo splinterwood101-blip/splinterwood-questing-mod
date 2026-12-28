@@ -22,8 +22,8 @@ final class SwordTrail {
     private static final int PIECES = 14;
     /** two points on each weapon, seen from the arm's joint (pixels): partway up, and the tip */
     private static final Vector3f[] SWORD = {new Vector3f(1.00F, -9.71F, -7.18F), new Vector3f(1.00F, -11.02F, -14.64F)};
-    private static final Vector3f[] SPEAR = {new Vector3f(1.00F, -2.28F, -10.20F), new Vector3f(1.00F, 0.51F, -15.06F)};
-    private static final Vector3f[] TRIDENT = {new Vector3f(1.00F, -4.69F, -6.01F), new Vector3f(1.00F, -1.34F, -11.84F)};
+    private static final Vector3f[] SPEAR = {new Vector3f(1.00F, -9.20F, -14.35F), new Vector3f(1.00F, -9.95F, -19.90F)};
+    private static final Vector3f[] TRIDENT = {new Vector3f(1.00F, -7.85F, -6.71F), new Vector3f(1.00F, -8.45F, -13.40F)};
 
     /** draws in the animation's own space (pixels, y up) */
     static void draw(PoseStack pose, MultiBufferSource buffers, Pose.Anim anim, Moves move, float age) {
