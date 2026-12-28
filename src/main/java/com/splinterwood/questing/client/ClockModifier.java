@@ -13,23 +13,19 @@ final class ClockModifier extends AbstractModifier {
     ClockModifier(Player player) { this.player = player; }
 
     @Override
-    public void tick(AnimationData state) { follow(1, state); } // our own count goes up at the very end of the tick
+    public void tick(AnimationData state) {} // only the clock moves the animation, once per frame
 
     @Override
     public void setupAnim(AnimationData state) {
-        follow(MoveTime.partial(), state);
-        super.setupAnim(state);
-    }
-
-    private void follow(float partial, AnimationData state) {
-        double now = MoveTime.of(player, partial);
-        double passed = last < 0 ? 0 : Math.clamp(now - last, 0, 20);
-        last = now;
-        part += (float) passed;
+        double now = MoveTime.of(player, MoveTime.partial());
+        if (last < 0) last = now;
+        part += (float) Math.clamp(now - last, 0, 20);
+        last = Math.max(last, now);
         while (part > 1) {
             part -= 1;
             super.tick(state);
         }
         state.setPartialTick(part);
+        super.setupAnim(state);
     }
 }
