@@ -24,6 +24,8 @@ final class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon> {
 
     @Override
     public void render(ThrownWeapon e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        // just out of your own hand it would fill the screen
+        if (e.tickCount < 2 && entityRenderDispatcher.distanceToSqr(e) < 12) return;
         pose.pushPose();
         // now +x is the way it flies
         pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partial, e.yRotO, e.getYRot()) - 90));

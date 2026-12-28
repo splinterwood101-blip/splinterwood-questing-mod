@@ -46,6 +46,8 @@ public final class GamePictures {
         }
         SHOTS.add(new Shot("0throw", CameraType.FIRST_PERSON, Moves.TRIDENT_THROW, 0));
         SHOTS.add(new Shot("1throw", CameraType.THIRD_PERSON_BACK, Moves.TRIDENT_THROW, 0));
+        SHOTS.add(new Shot("0ground", CameraType.FIRST_PERSON, Moves.TRIDENT_THROW, NONE));
+        SHOTS.add(new Shot("0sneak", CameraType.FIRST_PERSON, Moves.TRIDENT_THROW, NONE));
         SHOTS.add(new Shot("0block", CameraType.FIRST_PERSON, Moves.SHIELD_PARRY, NONE));
         SHOTS.add(new Shot("bash", CameraType.FIRST_PERSON, Moves.SHIELD_BASH, 0));
     }
@@ -74,12 +76,12 @@ public final class GamePictures {
         if (ticks < 135) return;
         if (shot < 0 || age > 13) {
             shot++;
-            age = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? -14 : -4;
             if (shot >= SHOTS.size()) {
                 System.out.println("PICTURES_DONE");
                 mc.stop();
                 return;
             }
+            age = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? -14 : -4;
             ready(SHOTS.get(shot));
             mc.options.setCameraType(SHOTS.get(shot).view);
             // the shield moves happen while blocking
@@ -87,6 +89,14 @@ public final class GamePictures {
         }
         age++;
         Shot s = SHOTS.get(shot);
+        if (s.name.equals("0sneak") && age == -12) mc.options.keyShift.setDown(true);
+        if (s.name.equals("0sneak") && age == 3) mc.options.keyShift.setDown(false);
+        if (s.name.equals("0ground") && age == 9) {
+            var sv = mc.getSingleplayerServer();
+            sv.execute(() -> { var p = sv.getPlayerList().getPlayers().getFirst();
+                p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(com.splinterwood.questing.combat.ThrownWeapon.class), t -> true)
+                        .forEach(t -> { System.out.println("TEST lying at " + t.position() + " stuck " + t.stuck() + " " + t.shown()); p.connection.teleport(t.getX(), p.getY(), t.getZ(), 0, 28); }); });
+        }
         if (s.move == Moves.TRIDENT_THROW && age == -10) mc.options.keyUse.setDown(true);
         if (s.move == Moves.TRIDENT_THROW && age == -1) { state("aiming " + mc.player.isUsingItem()); picture(s.name + "_aim"); }
         if (age == 0) {
@@ -168,14 +178,14 @@ public final class GamePictures {
             var p = server.getPlayerList().getPlayers().getFirst();
             ENEMIES.forEach(net.minecraft.world.entity.Entity::discard);
             ENEMIES.clear();
-            p.connection.teleport(0.5, p.getY(), 0.5, 0, 0);
+            p.connection.teleport(0.5, p.getY(), 0.5, 0, s.name.equals("0ground") || s.name.equals("0sneak") ? 28 : 0);
             String m = s.move.name();
             boolean thrown = s.move == Moves.TRIDENT_THROW;
             if (m.startsWith("SPEAR")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.IRON_SPEAR.get().getDefaultInstance());
             if (m.startsWith("TRIDENT")) p.setItemInHand(InteractionHand.MAIN_HAND, (thrown ? SplinterwoodQuesting.DIAMOND_TRIDENT : SplinterwoodQuesting.IRON_TRIDENT).get().getDefaultInstance());
             if (s.name.equals("0block")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.DIAMOND_SPEAR.get().getDefaultInstance());
             if (s.name.equals("bash")) p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance());
-            p.setItemInHand(InteractionHand.OFF_HAND, thrown ? net.minecraft.world.item.ItemStack.EMPTY : SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance());
+            p.setItemInHand(InteractionHand.OFF_HAND, thrown && !s.name.equals("0sneak") ? net.minecraft.world.item.ItemStack.EMPTY : SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance());
             if (thrown) p.setGameMode(GameType.SURVIVAL);
             p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(com.splinterwood.questing.combat.ThrownWeapon.class), t -> true).forEach(net.minecraft.world.entity.Entity::discard);
             if (s.enemy == NONE) return;
