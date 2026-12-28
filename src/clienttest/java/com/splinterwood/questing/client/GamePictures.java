@@ -151,7 +151,7 @@ public final class GamePictures {
             m.setNoAi(true);
             m.moveTo(0.5 - Math.sin(a) * 2.7, p.getY(), 0.5 + Math.cos(a) * 2.7, 180, 0);
             m.setYHeadRot(180);
-            if (s.name.equals("click")) m.setHealth(3); // so the first hit kills it
+            if (SHOTS.get(shot).name.equals("click")) m.setHealth(3); // so the first hit kills it
             p.serverLevel().addFreshEntity(m);
             ENEMIES.add(m);
     }
