@@ -37,6 +37,9 @@ public final class FighterAnims {
     /** what is playing now; a move carries its start time, so doing it again restarts it */
     private static final Map<Integer, String> PLAYING = new HashMap<>();
 
+    /** when each player last went back to normal */
+    private static final Map<Integer, Double> RESTING = new HashMap<>();
+
     static void init() {
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1000, player -> {
             PlayerAnimationController c = new PlayerAnimationController(player, (controller, state, setter) -> PlayState.STOP);
@@ -56,10 +59,11 @@ public final class FighterAnims {
 
     static void tick() {
         var level = Minecraft.getInstance().level;
-        if (level == null) { DOING.clear(); PLAYING.clear(); SwordWrist.forget(id -> true); MoveTime.forget(id -> true); return; }
-        for (AbstractClientPlayer p : level.players()) update(p, MoveTime.of(p, 0));;
+        if (level == null) { DOING.clear(); PLAYING.clear(); RESTING.clear(); SwordWrist.forget(id -> true); MoveTime.forget(id -> true); return; }
+        for (AbstractClientPlayer p : level.players()) update(p, MoveTime.of(p, 0));
         DOING.keySet().removeIf(id -> level.getEntity(id) == null);
         PLAYING.keySet().removeIf(id -> level.getEntity(id) == null);
+        RESTING.keySet().removeIf(id -> level.getEntity(id) == null);
         SwordWrist.forget(id -> level.getEntity(id) == null);
         MoveTime.forget(id -> level.getEntity(id) == null);
     }
@@ -97,10 +101,12 @@ public final class FighterAnims {
         if (Objects.equals(key, PLAYING.get(id))) return;
         if (!(PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)) return;
         for (int i = 0; i < c.getModifierCount(); i++) if (c.getModifier(i) instanceof ClockModifier m) m.restart();
+        // the library remembers the end of the last move and would ease in from there; you've long been standing normally
+        if (!PLAYING.containsKey(id) && now - RESTING.getOrDefault(id, -100.0) >= FADE_OUT) c.stop();
         var fade = AbstractFadeModifier.standardFadeIn(d != null ? FADE_IN : FADE_OUT, EasingType.EASE_IN_OUT_SINE);
         if (anim == null) c.replaceAnimationWithFade(fade, (Animation) null);
         else if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim))) return;
-        if (key == null) PLAYING.remove(id); else PLAYING.put(id, key);
+        if (key == null) { PLAYING.remove(id); RESTING.put(id, now); } else PLAYING.put(id, key);
         SwordWrist.change(p, d == null ? null : d.move, anim, d != null ? FADE_IN : FADE_OUT);
     }
 
