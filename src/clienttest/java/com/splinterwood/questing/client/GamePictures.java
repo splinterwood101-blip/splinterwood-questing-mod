@@ -40,6 +40,13 @@ public final class GamePictures {
     static {
         SHOTS.add(new Shot("click", CameraType.FIRST_PERSON, Moves.SWORD_COMBO_1, 0));
         SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, Moves.SWORD_COMBO_1, 38));
+        for (Moves m : Moves.values()) if (m.name().startsWith("SPEAR") || m.name().startsWith("TRIDENT_C")) {
+            SHOTS.add(new Shot("0hit", CameraType.FIRST_PERSON, m, 0));
+            SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, m, 25));
+        }
+        SHOTS.add(new Shot("0throw", CameraType.FIRST_PERSON, Moves.TRIDENT_THROW, 0));
+        SHOTS.add(new Shot("1throw", CameraType.THIRD_PERSON_BACK, Moves.TRIDENT_THROW, 0));
+        SHOTS.add(new Shot("0block", CameraType.FIRST_PERSON, Moves.SHIELD_PARRY, NONE));
         SHOTS.add(new Shot("bash", CameraType.FIRST_PERSON, Moves.SHIELD_BASH, 0));
     }
 
@@ -67,7 +74,7 @@ public final class GamePictures {
         if (ticks < 135) return;
         if (shot < 0 || age > 13) {
             shot++;
-            age = -2;
+            age = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? -14 : -4;
             if (shot >= SHOTS.size()) {
                 System.out.println("PICTURES_DONE");
                 mc.stop();
@@ -76,17 +83,20 @@ public final class GamePictures {
             ready(SHOTS.get(shot));
             mc.options.setCameraType(SHOTS.get(shot).view);
             // the shield moves happen while blocking
-            mc.options.keyUse.setDown(!SHOTS.get(shot).move.sword());
+            mc.options.keyUse.setDown(!SHOTS.get(shot).move.swing() && SHOTS.get(shot).move != Moves.TRIDENT_THROW);
         }
         age++;
         Shot s = SHOTS.get(shot);
+        if (s.move == Moves.TRIDENT_THROW && age == -10) mc.options.keyUse.setDown(true);
+        if (s.move == Moves.TRIDENT_THROW && age == -1) { state("aiming " + mc.player.isUsingItem()); picture(s.name + "_aim"); }
         if (age == 0) {
-            if (s.move.sword()) {
+            if (s.move.swing()) {
                 FighterInput.next(s.move);
                 if (s.name.equals("click")) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                 else FighterInput.swing(mc.player);
                 System.out.println("TEST swing " + s.name + " " + s.move + " at " + mc.level.getGameTime());
             } else if (s.name.equals("bash")) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+            else if (s.move == Moves.TRIDENT_THROW) mc.options.keyUse.setDown(false);
             else FighterAnims.play(mc.player, s.move);
         }
         if (age == 13) state(s.name);
@@ -135,6 +145,12 @@ public final class GamePictures {
             case 99 -> { mc.player.respawn(); mc.setScreen(null); }
             case 104 -> { state("after dying"); picture("screen_8_hud"); }
             case 105 -> mc.player.connection.sendCommand("gamemode creative");
+            case 107 -> { var sv = mc.getSingleplayerServer(); sv.execute(() -> { var p = sv.getPlayerList().getPlayers().getFirst(); p.getInventory().clearContent();
+                int i = 9; for (var it : SplinterwoodQuesting.ITEMS.getEntries()) p.getInventory().setItem(i++, new net.minecraft.world.item.ItemStack(it.get()));
+                p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance()); p.setItemInHand(InteractionHand.OFF_HAND, SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance()); }); }
+            case 109 -> mc.player.connection.sendCommand("gamemode survival");
+            case 111 -> { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+            case 113 -> { picture("inventory"); mc.setScreen(null); mc.player.connection.sendCommand("gamemode creative"); }
             case 106 -> { var sv = mc.getSingleplayerServer(); sv.execute(() -> {
                 var p = sv.getPlayerList().getPlayers().getFirst();
                 p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance());
@@ -153,6 +169,15 @@ public final class GamePictures {
             ENEMIES.forEach(net.minecraft.world.entity.Entity::discard);
             ENEMIES.clear();
             p.connection.teleport(0.5, p.getY(), 0.5, 0, 0);
+            String m = s.move.name();
+            boolean thrown = s.move == Moves.TRIDENT_THROW;
+            if (m.startsWith("SPEAR")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.IRON_SPEAR.get().getDefaultInstance());
+            if (m.startsWith("TRIDENT")) p.setItemInHand(InteractionHand.MAIN_HAND, (thrown ? SplinterwoodQuesting.DIAMOND_TRIDENT : SplinterwoodQuesting.IRON_TRIDENT).get().getDefaultInstance());
+            if (s.name.equals("0block")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.DIAMOND_SPEAR.get().getDefaultInstance());
+            if (s.name.equals("bash")) p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance());
+            p.setItemInHand(InteractionHand.OFF_HAND, thrown ? net.minecraft.world.item.ItemStack.EMPTY : SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance());
+            if (thrown) p.setGameMode(GameType.SURVIVAL);
+            p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(com.splinterwood.questing.combat.ThrownWeapon.class), t -> true).forEach(net.minecraft.world.entity.Entity::discard);
             if (s.enemy == NONE) return;
             stand(p, s.enemy);
             if (s.name.equals("click")) stand(p, 40);
@@ -163,7 +188,8 @@ public final class GamePictures {
             double a = Math.toRadians(angle);
             var m = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
             m.setNoAi(true);
-            m.moveTo(0.5 - Math.sin(a) * 2.7, p.getY(), 0.5 + Math.cos(a) * 2.7, 180, 0);
+            double far = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? 7 : SHOTS.get(shot).move.name().startsWith("SPEAR") ? 4 : 2.7;
+            m.moveTo(0.5 - Math.sin(a) * far, p.getY(), 0.5 + Math.cos(a) * far, 180, 0);
             m.setYHeadRot(180);
             if (SHOTS.get(shot).name.equals("click")) m.setHealth(3); // so the first hit kills it
             p.serverLevel().addFreshEntity(m);

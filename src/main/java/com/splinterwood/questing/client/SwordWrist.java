@@ -2,11 +2,11 @@ package com.splinterwood.questing.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.splinterwood.questing.combat.Moves;
+import com.splinterwood.questing.combat.WeaponKind;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,13 +36,13 @@ public final class SwordWrist {
 
     /** called by ItemInHandLayerMixin, just before Minecraft puts the item in the right hand */
     public static void apply(AbstractClientPlayer p, ItemStack stack, PoseStack pose) {
-        if (!PLAYING.containsKey(p.getId()) || !(stack.getItem() instanceof SwordItem)) return;
+        if (!PLAYING.containsKey(p.getId()) || WeaponKind.of(stack) == null) return;
         now(p, MoveTime.partial()).moveSword(pose);
     }
 
     static void trail(AbstractClientPlayer p, PoseStack pose, MultiBufferSource buffers, float partial) {
         Playing w = PLAYING.get(p.getId());
-        if (w == null || w.move == null || !w.move.sword() || !(p.getMainHandItem().getItem() instanceof SwordItem)) return;
+        if (w == null || w.move == null || !w.move.swing() || WeaponKind.of(p.getMainHandItem()) == null) return;
         SwordTrail.draw(pose, buffers, anims.get(w.anim), w.move, (float) (MoveTime.of(p, partial) - w.since));
     }
 

@@ -63,5 +63,20 @@
   "gui.splinterwood_questing.fx.mind": "%s mana",
   "gui.splinterwood_questing.fx.strength": "%s with heavy weapons, %s with everything",
   "gui.splinterwood_questing.fx.dexterity": "%s with quick weapons, %s attack speed",
-  "gui.splinterwood_questing.fx.luck": "%s chance of extra loot"
+  "gui.splinterwood_questing.fx.luck": "%s chance of extra loot",
+  "item.splinterwood_questing.wooden_spear": "Wooden Spear",
+  "item.splinterwood_questing.stone_spear": "Stone Spear",
+  "item.splinterwood_questing.iron_spear": "Iron Spear",
+  "item.splinterwood_questing.golden_spear": "Golden Spear",
+  "item.splinterwood_questing.diamond_spear": "Diamond Spear",
+  "item.splinterwood_questing.wooden_trident": "Wooden Trident",
+  "item.splinterwood_questing.stone_trident": "Stone Trident",
+  "item.splinterwood_questing.iron_trident": "Iron Trident",
+  "item.splinterwood_questing.golden_trident": "Golden Trident",
+  "item.splinterwood_questing.diamond_trident": "Diamond Trident",
+  "item.splinterwood_questing.spear.tip1": "Long reach",
+  "item.splinterwood_questing.trident.tip1": "Hold right-click to throw it (20 stamina)",
+  "item.splinterwood_questing.trident.tip2": "With a shield: sneak and hold right-click",
+  "item.splinterwood_questing.trident.tip3": "Pick it up where it lands",
+  "entity.splinterwood_questing.thrown_trident": "Thrown Trident"
 }

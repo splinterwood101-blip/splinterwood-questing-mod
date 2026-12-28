@@ -14,7 +14,7 @@ import java.util.WeakHashMap;
 /** stamina: skills use it up, and it comes back after a short rest. Always full when you join. */
 @EventBusSubscriber(modid = SplinterwoodQuesting.ID)
 public final class Stamina {
-    public static final float BASH = 30;
+    public static final float BASH = 30, THROW = 20;
     /** ticks after a skill before it starts coming back */
     private static final int REST = 20;
 
@@ -25,6 +25,8 @@ public final class Stamina {
         if (s.value < 0) s.value = StatEffects.maxStamina(CharacterData.of(p));
         return s;
     }
+
+    public static boolean has(ServerPlayer p, float cost) { return state(p).value >= cost; }
 
     /** false (and nothing used) if there isn't enough */
     public static boolean use(ServerPlayer p, float cost) {

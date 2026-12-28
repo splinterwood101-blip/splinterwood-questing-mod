@@ -3,6 +3,7 @@ package com.splinterwood.questing.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.splinterwood.questing.combat.Moves;
+import com.splinterwood.questing.combat.WeaponKind;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,24 +20,23 @@ final class SwordTrail {
     private static final float LENGTH = 2.6F, STRENGTH = 0.7F;
     private static final int RED = 226, GREEN = 236, BLUE = 255;
     private static final int PIECES = 14;
-    /** two points on the blade, seen from the arm's joint (pixels): a bit past the middle, and the tip */
-    private static final Vector3f INNER = new Vector3f(1.00F, -9.71F, -7.18F), TIP = new Vector3f(1.00F, -11.02F, -14.64F);
-
-    /** when the blade is really cutting (ticks into the move) */
-    private static float from(Moves m) { return m == Moves.SWORD_COMBO_3 ? 4.0F : m == Moves.SWORD_COMBO_2 ? 2.4F : 2.8F; }
-    private static float to(Moves m) { return m == Moves.SWORD_COMBO_3 ? 7.6F : 6.4F; }
+    /** two points on each weapon, seen from the arm's joint (pixels): partway up, and the tip */
+    private static final Vector3f[] SWORD = {new Vector3f(1.00F, -9.71F, -7.18F), new Vector3f(1.00F, -11.02F, -14.64F)};
+    private static final Vector3f[] SPEAR = {new Vector3f(1.00F, -2.28F, -10.20F), new Vector3f(1.00F, 0.51F, -15.06F)};
+    private static final Vector3f[] TRIDENT = {new Vector3f(1.00F, -4.69F, -6.01F), new Vector3f(1.00F, -1.34F, -11.84F)};
 
     /** draws in the animation's own space (pixels, y up) */
     static void draw(PoseStack pose, MultiBufferSource buffers, Pose.Anim anim, Moves move, float age) {
-        float start = Math.max(age - LENGTH, from(move)), end = Math.min(age, to(move));
+        float start = Math.max(age - LENGTH, move.streakFrom), end = Math.min(age, move.streakTo);
         if (anim == null || end - start < 0.02F) return;
+        Vector3f[] on = WeaponKind.SPEAR.combo.contains(move) ? SPEAR : WeaponKind.TRIDENT.combo.contains(move) ? TRIDENT : SWORD;
         Matrix4f m = pose.last().pose();
         VertexConsumer out = buffers.getBuffer(RenderType.debugQuads()); // plain see-through color, both sides
         Vector3f inner = null, tip = null;
         float fade = 0;
         for (int i = 0; i <= PIECES; i++) {
             float t = Mth.lerp(i / (float) PIECES, start, end), f = 1 - (age - t) / LENGTH;
-            Vector3f a = point(anim, t, INNER), b = point(anim, t, TIP);
+            Vector3f a = point(anim, t, on[0]), b = point(anim, t, on[1]);
             if (inner != null) {
                 vertex(out, m, inner, fade * fade * 0.15F);
                 vertex(out, m, tip, fade * fade);

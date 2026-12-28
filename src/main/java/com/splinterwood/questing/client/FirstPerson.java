@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.ShortShieldItem;
+import com.splinterwood.questing.combat.WeaponKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -22,7 +23,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 
 import java.util.Map;
@@ -68,8 +68,13 @@ final class FirstPerson {
         sinceMove++;
         if (move != null && time(0) - since >= anims.get(current).ticks()) move = null;
         if (move != null) return;
-        String want = ShieldCombat.blocking(mc.player) && FighterAnims.shieldInLeft(mc.player) ? "shield_block" : "hold";
-        if (!want.equals(current)) change(want, want.equals("hold") ? 5 : 3);
+        String want = ShieldCombat.blocking(mc.player) && FighterAnims.shieldInLeft(mc.player) ? "shield_block" : FighterAnims.aiming(mc.player) ? "trident_aim" : hold(mc.player);
+        if (!want.equals(current)) change(want, want.endsWith("hold") ? 5 : 3);
+    }
+
+    private static String hold(LocalPlayer p) {
+        WeaponKind k = WeaponKind.of(p.getMainHandItem());
+        return k == null ? "hold" : k.hold;
     }
 
     /** your own clock; it stands still when a hit lands */
@@ -93,13 +98,15 @@ final class FirstPerson {
         HumanoidArm arm = e.getHand() == InteractionHand.MAIN_HAND ? p.getMainArm() : p.getMainArm().getOpposite();
         ItemStack stack = e.getItemStack();
         boolean right = arm == HumanoidArm.RIGHT;
-        if (right ? !(stack.getItem() instanceof SwordItem) || FighterInput.BETTER_COMBAT : !(stack.getItem() instanceof ShortShieldItem)) return;
+        // just thrown: the empty hand still follows through
+        boolean thrown = right && stack.isEmpty() && move == Moves.TRIDENT_THROW;
+        if (right ? !thrown && WeaponKind.of(stack) == null || FighterInput.BETTER_COMBAT : !(stack.getItem() instanceof ShortShieldItem)) return;
         Pose at = now(right ? "right" : "left", e.getPartialTick());
         if (at == null) return;
         e.setCanceled(true);
 
         PoseStack pose = e.getPoseStack();
-        if (right && move != null && move.sword()) SwordTrail.draw(pose, e.getMultiBufferSource(), anims.get(current), move, (float) (time(e.getPartialTick()) - since));
+        if (right && move != null && move.swing()) SwordTrail.draw(pose, e.getMultiBufferSource(), anims.get(current), move, (float) (time(e.getPartialTick()) - since));
         pose.pushPose();
         // Minecraft lowers the hand while you switch items, but also after every hit: only the first is wanted
         float lowered = e.getEquipProgress() * (right ? Mth.clamp((sinceMove - 14) / 4F, 0, 1) : 1);
@@ -110,6 +117,7 @@ final class FirstPerson {
         pose.mulPose(Axis.ZP.rotationDegrees(180)); // player models are upside down
 
         if (!p.isInvisible()) arm(pose, e.getMultiBufferSource(), e.getPackedLight(), p, right);
+        if (thrown) { pose.popPose(); return; }
         if (right) now("sword", e.getPartialTick()).moveSword(pose);
         // the same steps Minecraft takes to put an item in a player's hand
         pose.mulPose(Axis.XP.rotationDegrees(-90));

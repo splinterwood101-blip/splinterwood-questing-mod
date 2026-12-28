@@ -80,7 +80,7 @@ final class ClassScreen extends Screen {
             g.renderItem(new ItemStack(i), gx + 1, b + 4);
             gx += 20;
         }
-        if (col > 110) g.drawString(font, text("choose.gear"), gx + 3, b + 8, Ui.MUTED, false);
+        if (gx + 3 + font.width(text("choose.gear")) <= left + wide) g.drawString(font, text("choose.gear"), gx + 3, b + 8, Ui.MUTED, false);
 
         int note = y + h - 26;
         for (FormattedCharSequence line : font.split(text("choose.keep"), w - Math.min(130, w - list - 24) - 26)) {

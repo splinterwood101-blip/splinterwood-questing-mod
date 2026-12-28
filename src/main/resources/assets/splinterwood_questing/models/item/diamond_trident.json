@@ -1,0 +1,6 @@
+{
+  "parent": "splinterwood_questing:item/trident_base",
+  "textures": {
+    "0": "splinterwood_questing:item/diamond_trident"
+  }
+}

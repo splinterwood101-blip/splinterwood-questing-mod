@@ -23,6 +23,7 @@ public final class ClientSetup {
     static final KeyMapping CHARACTER_KEY = new KeyMapping("key.splinterwood_questing.character", InputConstants.KEY_K, "key.categories.splinterwood_questing");
 
     public ClientSetup(IEventBus bus) {
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(SplinterwoodQuesting.THROWN_TRIDENT.get(), ThrownWeaponRenderer::new));
         bus.addListener((RegisterKeyMappingsEvent e) -> e.register(CHARACTER_KEY));
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.AIR_LEVEL, SplinterwoodQuesting.id("stamina"), Hud::render));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientCharacter.forget());

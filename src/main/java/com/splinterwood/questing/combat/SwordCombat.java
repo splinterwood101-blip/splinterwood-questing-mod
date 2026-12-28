@@ -13,7 +13,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,22 +27,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** sword swings on the server: damage lands when the blade gets there, on everything it passes through */
+/** weapon swings on the server: damage lands when the weapon gets there, on everything it passes through */
 @EventBusSubscriber(modid = SplinterwoodQuesting.ID)
 public final class SwordCombat {
-    /** how far a swing reaches past Minecraft's normal attack range (blocks) */
-    public static final double EXTRA_REACH = 0.5;
     /** enemies caught in the swing besides the main target take this much of the damage (Sweeping Edge raises it) */
     public static final float OTHERS = 0.5F;
     /** no real swing follows another faster than this */
     private static final int FASTEST = 6;
-
-    /** ticks from the click until the blade is at the target */
-    public static int hitTick(Moves m) { return m == Moves.SWORD_COMBO_3 ? 6 : 4; }
-    /** how long everything freezes on a hit (ticks) */
-    public static int pause(Moves m) { return m == Moves.SWORD_COMBO_3 ? 3 : 2; }
-    /** how wide the swing is: the cosine of the angle to each side (the chop is narrow) */
-    public static double width(Moves m) { return m == Moves.SWORD_COMBO_3 ? 0.75 : 0.35; }
 
     private record Swing(Moves move, long at, ItemStack sword) {}
     private static final Map<Player, Swing> SWINGS = new WeakHashMap<>();
@@ -56,7 +46,7 @@ public final class SwordCombat {
 
     public static void start(ServerPlayer p, Moves move) {
         long now = p.level().getGameTime(), last = LAST.getOrDefault(p, -1000L);
-        if (now >= last && now - last < FASTEST || p.isSpectator() || !(p.getMainHandItem().getItem() instanceof SwordItem)) return;
+        if (now >= last && now - last < FASTEST || p.isSpectator() || !right(p, move)) return;
         LAST.put(p, now);
         SWINGS.put(p, new Swing(move, now, p.getMainHandItem()));
         Packets.showOthers(p, move);
@@ -68,14 +58,14 @@ public final class SwordCombat {
         Swing s = SWINGS.get(p);
         if (s == null) return;
         long age = p.level().getGameTime() - s.at;
-        if (age == hitTick(s.move) - 2) p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5F, s.move == Moves.SWORD_COMBO_3 ? 0.85F : 1.2F);
-        if (age >= 0 && age < hitTick(s.move) - 1) return;
+        if (age == s.move.hit - 2) p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5F, s.move.pause > 2 ? 0.85F : 1.2F);
+        if (age >= 0 && age < s.move.hit - 1) return;
         SWINGS.remove(p);
         if (age >= 0 && p.isAlive() && p.getMainHandItem() == s.sword) hit(p, s.move);
     }
 
     private static void hit(ServerPlayer p, Moves move) {
-        double reach = p.entityInteractionRange() + EXTRA_REACH;
+        double reach = p.entityInteractionRange() + WeaponKind.of(p.getMainHandItem()).extraReach;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), end = eye.add(look.scale(reach));
         // the main target: what you're aiming at, or else the enemy closest to where you look
         Entity main = null;
@@ -88,7 +78,7 @@ public final class SwordCombat {
             if (d < best) { best = d; main = e; }
         }
         List<Entity> swept = new ArrayList<>();
-        for (Entity e : near) if (e != main && inSwing(eye, look, e, reach, width(move)) && fair(p, e, main)) swept.add(e);
+        for (Entity e : near) if (e != main && inSwing(eye, look, e, reach, move.width) && fair(p, e, main)) swept.add(e);
         if (main == null && !swept.isEmpty()) {
             main = swept.getFirst();
             for (Entity e : swept) if (aim(eye, look, e) > aim(eye, look, main)) main = e;
@@ -101,12 +91,30 @@ public final class SwordCombat {
         try {
             strike(p, main, 1);
             float others = OTHERS + (1 - OTHERS) * (float) p.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO);
-            for (Entity e : swept) if (p.getMainHandItem().getItem() instanceof SwordItem) strike(p, e, others);
+            for (Entity e : swept) if (right(p, move)) strike(p, e, others);
         } finally {
             hitting = null;
             share = 1;
         }
-        if (landed) Packets.hit(p, pause(move));
+        // the trident's hook throws them up in the air
+        if (landed && move == Moves.TRIDENT_COMBO_3) for (Entity e : lifted(main, swept)) {
+            e.setDeltaMovement(e.getDeltaMovement().add(0, 0.42, 0));
+            e.hurtMarked = true;
+        }
+        if (landed) Packets.hit(p, move.pause);
+    }
+
+    /** is the player still holding the weapon this move belongs to? */
+    private static boolean right(ServerPlayer p, Moves move) {
+        WeaponKind k = WeaponKind.of(p.getMainHandItem());
+        return k != null && k.combo.contains(move);
+    }
+
+    private static List<Entity> lifted(Entity main, List<Entity> swept) {
+        List<Entity> all = new ArrayList<>(swept);
+        all.add(main);
+        all.removeIf(e -> !(e instanceof LivingEntity l) || l.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) > 0.5);
+        return all;
     }
 
     private static void strike(ServerPlayer p, Entity target, float part) {

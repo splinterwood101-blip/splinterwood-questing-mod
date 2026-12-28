@@ -1,6 +1,7 @@
 package com.splinterwood.questing.character;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.combat.ThrownWeapon;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,7 +84,7 @@ public final class StatEffects {
     @SubscribeEvent
     public static void onDamage(LivingIncomingDamageEvent e) {
         DamageSource source = e.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer p) || !source.isDirect() && !(source.getDirectEntity() instanceof ThrownTrident)) return;
+        if (!(source.getEntity() instanceof ServerPlayer p) || !source.isDirect() && !(source.getDirectEntity() instanceof ThrownTrident) && !(source.getDirectEntity() instanceof ThrownWeapon)) return;
         CharacterData c = CharacterData.of(p);
         if (c.chosen()) e.setAmount((float) (e.getAmount() * damage(c, weapon(p, source))));
     }

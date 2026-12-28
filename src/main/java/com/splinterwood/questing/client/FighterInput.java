@@ -4,6 +4,7 @@ import com.splinterwood.questing.character.Stamina;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.SwordCombat;
+import com.splinterwood.questing.combat.WeaponKind;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -26,13 +26,11 @@ final class FighterInput {
     private static final int COMBO_RESET = 14;
     /** a click this many ticks too early still counts: the swing starts as soon as it can */
     private static final int EARLY = 6;
-    /** how long each swing takes, compared with the sword's own attack speed */
-    private static final float[] PACE = {0.8F, 0.8F, 1.1F};
-    /** the step forward: how far away an enemy can be to pull you in, how close is close enough, and the push per swing */
-    private static final double STEP_FROM = 4.5, STEP_TO = 1.4;
-    private static final double[] STEP = {0.26, 0.26, 0.4};
+    /** the step forward: how far away an enemy can be to pull you in */
+    private static final double STEP_FROM = 4.5;
 
     private static int combo = 2;
+    private static WeaponKind kind = WeaponKind.SWORD;
     private static long ready, wanted = -1000, step = -1000, lastBash = -1000;
     static final boolean BETTER_COMBAT = ModList.get().isLoaded("bettercombat");
 
@@ -60,7 +58,7 @@ final class FighterInput {
 
     private static boolean canSwing(LocalPlayer p) {
         // Better Combat plays its own swings, so ours step aside when it's installed
-        return !BETTER_COMBAT && !p.isSpectator() && !p.isUsingItem() && p.getMainArm() == HumanoidArm.RIGHT && p.getMainHandItem().getItem() instanceof SwordItem;
+        return !BETTER_COMBAT && !p.isSpectator() && !p.isUsingItem() && p.getMainArm() == HumanoidArm.RIGHT && WeaponKind.of(p.getMainHandItem()) != null;
     }
 
     static void attack(InputEvent.InteractionKeyMappingTriggered e) {
@@ -68,7 +66,7 @@ final class FighterInput {
         LocalPlayer p = mc.player;
         if (p == null || !e.isAttack() || e.getHand() != InteractionHand.MAIN_HAND || !canSwing(p)) return;
         // aiming at a block breaks it, unless a monster is right in front of you
-        if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK && enemy(p, p.entityInteractionRange() + SwordCombat.EXTRA_REACH) == null) return;
+        if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK && enemy(p, p.entityInteractionRange() + WeaponKind.of(p.getMainHandItem()).extraReach) == null) return;
         e.setCanceled(true); // no instant hit: the server deals it when the blade arrives
         e.setSwingHand(false);
         long now = MoveTime.ticks();
@@ -78,17 +76,20 @@ final class FighterInput {
 
     /** which swing comes next, if it follows right now */
     static void next(Moves move) {
-        combo = (move.ordinal() - Moves.SWORD_COMBO_1.ordinal() + 2) % 3;
+        kind = WeaponKind.of(Minecraft.getInstance().player.getMainHandItem());
+        combo = (kind.combo.indexOf(move) + 2) % 3;
         ready = MoveTime.ticks();
     }
 
     static void swing(LocalPlayer p) {
         long now = MoveTime.ticks();
-        combo = now > ready + COMBO_RESET ? 0 : (combo + 1) % 3;
-        ready = now + Math.max(8, Math.round(p.getCurrentItemAttackStrengthDelay() * PACE[combo]));
+        WeaponKind held = WeaponKind.of(p.getMainHandItem());
+        combo = held != kind || now > ready + COMBO_RESET ? 0 : (combo + 1) % 3;
+        kind = held;
+        Moves move = kind.combo.get(combo);
+        ready = now + Math.max(8, Math.round(p.getCurrentItemAttackStrengthDelay() * move.pace));
         wanted = -1000;
-        Moves move = Moves.values()[Moves.SWORD_COMBO_1.ordinal() + combo];
-        step = now + SwordCombat.hitTick(move) - 2;
+        step = now + move.hit - 2;
         p.resetAttackStrengthTicker();
         FighterAnims.play(p, move);
         PacketDistributor.sendToServer(new Packets.Start(move.ordinal()));
@@ -110,12 +111,12 @@ final class FighterInput {
     /** toward the enemy, or the way you look if you're walking forward; never while sneaking, in the air, or off an edge */
     private static void stepForward(LocalPlayer p) {
         if (!p.onGround() || p.isShiftKeyDown() || p.isPassenger() || !canSwing(p)) return;
-        double push = STEP[combo];
+        double push = kind.combo.get(combo).step;
         Vec3 way = p.calculateViewVector(0, p.getYRot());
         Entity e = enemy(p, STEP_FROM);
         if (e != null) {
             Vec3 to = new Vec3(e.getX() - p.getX(), 0, e.getZ() - p.getZ());
-            double gap = to.length() - e.getBbWidth() / 2 - STEP_TO;
+            double gap = to.length() - e.getBbWidth() / 2 - kind.closeEnough;
             if (gap <= 0) return;
             way = to.normalize();
             push = Math.min(push, gap * 0.45); // ground friction: a push of 0.45 carries you about 1 block

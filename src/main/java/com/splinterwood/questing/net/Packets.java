@@ -89,7 +89,7 @@ public final class Packets {
             Moves move = Moves.byId(p.move());
             if (move == null || !(ctx.player() instanceof ServerPlayer player)) return;
             if (move == Moves.SHIELD_BASH) ShieldCombat.startBash(player);
-            else if (move.sword()) SwordCombat.start(player, move);
+            else if (move.swing()) SwordCombat.start(player, move);
         }));
     }
 

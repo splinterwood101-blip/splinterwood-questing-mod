@@ -3,6 +3,7 @@ package com.splinterwood.questing.client;
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
+import com.splinterwood.questing.combat.WeaponKind;
 import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
@@ -66,7 +67,7 @@ public final class FighterAnims {
     /** the hit landed: this player's swing stands still for a moment, with the blade on the target */
     static void pause(AbstractClientPlayer p, int ticks) {
         Doing d = DOING.get(p.getId());
-        if (d != null && d.move.sword()) MoveTime.pause(p, d.start + contact(d.move), ticks);
+        if (d != null && d.move.swing()) MoveTime.pause(p, d.start + d.move.contact, ticks);
     }
 
     /** for testing: how far (ticks) the arms are ahead of the sword; NaN when no move is playing */
@@ -76,8 +77,10 @@ public final class FighterAnims {
         return c.getAnimationTicks() - (MoveTime.of(p, MoveTime.partial()) - d.start);
     }
 
-    /** when the blade is in the middle of the cut (ticks into the animation) */
-    private static double contact(Moves m) { return switch (m) { case SWORD_COMBO_1 -> 4.2; case SWORD_COMBO_2 -> 4.0; default -> 5.7; }; }
+    /** holding a trident back, ready to throw */
+    static boolean aiming(AbstractClientPlayer p) {
+        return p.isUsingItem() && p.getUsedItemHand() == InteractionHand.MAIN_HAND && p.getMainArm() == HumanoidArm.RIGHT && WeaponKind.of(p.getUseItem()) == WeaponKind.TRIDENT;
+    }
 
     /** the animations are made for a sword in the right hand and the shield in the left */
     static boolean shieldInLeft(AbstractClientPlayer p) {
@@ -89,7 +92,7 @@ public final class FighterAnims {
         int id = p.getId();
         Doing d = DOING.get(id);
         if (d != null && now >= d.end) { DOING.remove(id); d = null; }
-        String anim = d != null ? d.move.animation() : ShieldCombat.blocking(p) && shieldInLeft(p) ? "shield_block" : null;
+        String anim = d != null ? d.move.animation() : ShieldCombat.blocking(p) && shieldInLeft(p) ? "shield_block" : aiming(p) ? "trident_aim" : null;
         String key = d != null ? anim + "@" + d.start : anim;
         if (Objects.equals(key, PLAYING.get(id))) return;
         if (!(PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)) return;

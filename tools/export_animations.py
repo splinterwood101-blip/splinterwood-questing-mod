@@ -1,16 +1,16 @@
-"""Turns the two Blockbench animation files into the files the game plays. Run it after saving in Blockbench:
+"""Turns the Blockbench animation files into the files the game plays. Run it after saving in Blockbench:
 
     python3 tools/export_animations.py
 
-  blockbench/fighter_player_animations.bbmodel   what everyone else sees (third person)
-  blockbench/fighter_first_person.bbmodel        what you see: the arms, seen from the middle of the SCREEN guide
+  blockbench/(fighter, spear, trident)_player_animations.bbmodel   what everyone else sees (third person)
+  blockbench/(fighter, spear, trident)_first_person.bbmodel        what you see: the arms, seen from the middle of the SCREEN guide
 
 Every movement is worked out exactly as Blockbench shows it (body lean, smooth in-betweens and all) and written out as
 one plain pose per part, 40 times a second, so the game can't show anything different. Parts an animation doesn't touch
 are left alone: your legs keep walking while you block, and your head keeps looking around."""
 import json, math, os
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/../'
-SRC = HERE + 'blockbench/fighter_player_animations.bbmodel'
+FILES = ['fighter', 'spear', 'trident']
 OUT = HERE + 'src/main/resources/assets/splinterwood_questing/player_animations/fighter.json'
 PARTS = {'Head': 'head', 'Body': 'torso', 'Right Arm': 'right_arm', 'Left Arm': 'left_arm', 'Right Leg': 'right_leg', 'Left Leg': 'left_leg'}
 RATE = 40
@@ -70,8 +70,14 @@ def sample(track, channel, t):
         out.append(v)
     return out
 
-model = json.load(open(SRC))
-groups = {g['uuid']: g for g in model['groups']}
+groups = {}
+def animations(kind):
+    """every animation in every file of a kind, with its file's parts ready for pose()"""
+    global model, groups
+    for name in FILES:
+        model = json.load(open(HERE + f'blockbench/{name}_{kind}.bbmodel'))
+        groups = {g['uuid']: g for g in model['groups']}
+        yield from model['animations']
 def pose(anim, t):
     """part -> (its matrix, how far its joint moved, whether it or something above it is animated, whether it is itself)"""
     out, arm = {}, None
@@ -86,7 +92,7 @@ def pose(anim, t):
             m = mul(parent, matrix(r, [a - b + c for a, b, c in zip(o, pivot, p)]))
             if g['name'] in PARTS: out[PARTS[g['name']]] = (m, [m[i][3] - o[i] for i in range(3)], moved or own, own)
             if g['name'] == 'Right Arm': arm = (m, o)
-            if g['name'] == 'Sword Wrist': out['sword'] = (arm, m, o)
+            if g['name'] in ('Sword Wrist', 'Weapon Wrist'): out['sword'] = (arm, m, o)
             walk(node['children'], m, o, moved or own)
     walk(model['outliner'], matrix([0] * 3, [0] * 3), [0] * 3, False)
     return out
@@ -111,7 +117,7 @@ def sword(p):
     return frame([at[n] - sum(turn[n][k] * rest[k] for k in range(3)) for n in range(3)], turn)
 
 out = {'format_version': '1.8.0', 'animations': {}}
-for anim in model['animations']:
+for anim in animations('player_animations'):
     frames = max(1, round(anim['length'] * RATE)); bones, prev = {}, {}
     for i in range(frames + 1):
         t = min(i / RATE, anim['length']); key = str(round(t, 4))
@@ -132,7 +138,7 @@ json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 for n, a in out['animations'].items(): print(f"{n}: {a['animation_length']}s, moves {', '.join(a['bones'])}")
 
 wrist = {}
-for anim in model['animations']:
+for anim in animations('player_animations'):
     frames = max(1, round(anim['length'] * RATE))
     poses = [pose(anim, min(i / RATE, anim['length'])) for i in range(frames + 1)]
     # 'right' is where the sword arm is (measured from between the feet): the trail needs it
@@ -144,11 +150,9 @@ def save(name, anims):
 save('sword_wrist', wrist)
 
 # ---- first person: where each arm is, seen from the camera ----
-model = json.load(open(HERE + 'blockbench/fighter_first_person.bbmodel'))
-groups = {g['uuid']: g for g in model['groups']}
-camera = next(g['origin'] for g in model['groups'] if g['name'].startswith('SCREEN'))
 first = {}
-for anim in model['animations']:
+for anim in animations('first_person'):
+    camera = next(g['origin'] for g in model['groups'] if g['name'].startswith('SCREEN'))
     frames = max(1, round(anim['length'] * RATE)); arms = {'right': [], 'left': []}; blade = []
     for i in range(frames + 1):
         p = pose(anim, min(i / RATE, anim['length']))

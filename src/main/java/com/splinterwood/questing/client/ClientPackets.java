@@ -18,5 +18,7 @@ public final class ClientPackets {
     public static void character(Packets.Sync p) { ClientCharacter.receive(p.data()); }
     public static void stamina(Packets.StaminaNow p) { ClientCharacter.stamina(p.value(), p.max()); }
     public static void xp(Packets.XpGained p) { ClientCharacter.gained(p.amount()); }
+    /** flashes the stamina bar if there isn't enough */
+    public static boolean enoughStamina(float cost) { return ClientCharacter.enough(cost); }
     private ClientPackets() {}
 }

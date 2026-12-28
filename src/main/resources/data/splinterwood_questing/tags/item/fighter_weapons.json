@@ -2,6 +2,8 @@
   "values": [
     "#minecraft:swords",
     "minecraft:mace",
-    "minecraft:trident"
+    "minecraft:trident",
+    "#splinterwood_questing:spears",
+    "#splinterwood_questing:tridents"
   ]
 }
