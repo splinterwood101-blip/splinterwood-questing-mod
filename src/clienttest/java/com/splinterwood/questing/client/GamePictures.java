@@ -263,6 +263,7 @@ public final class GamePictures {
             case 105 -> mc.player.connection.sendCommand("gamemode creative");
             case 107 -> { var sv = mc.getSingleplayerServer(); sv.execute(() -> { var p = sv.getPlayerList().getPlayers().getFirst(); p.getInventory().clearContent();
                 int i = 9; for (var it : SplinterwoodQuesting.ITEMS.getEntries()) p.getInventory().setItem(i++, new net.minecraft.world.item.ItemStack(it.get()));
+                for (var piece : List.of(SplinterwoodQuesting.ROOKIE_HELMET, SplinterwoodQuesting.ROOKIE_CHESTPLATE, SplinterwoodQuesting.ROOKIE_LEGGINGS, SplinterwoodQuesting.ROOKIE_BOOTS)) p.setItemSlot(piece.get().getEquipmentSlot(), piece.get().getDefaultInstance());
                 p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance()); p.setItemInHand(InteractionHand.OFF_HAND, SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance()); }); }
             case 109 -> mc.player.connection.sendCommand("gamemode survival");
             case 111 -> { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
