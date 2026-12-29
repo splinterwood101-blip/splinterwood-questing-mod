@@ -2,6 +2,9 @@ package com.splinterwood.questing.combat;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.net.Packets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,6 +38,9 @@ public final class SwordCombat {
     public static final float OTHERS = 0.5F;
     /** no real swing follows another faster than this */
     private static final int FASTEST = 6;
+    /** the mace's slam: how far from where it lands it still hits (blocks), and how long it staggers (ticks) */
+    private static final double SLAM = 2.5;
+    private static final int SLAM_STUN = 30;
 
     private record Swing(Moves move, long at, ItemStack sword) {}
     private static final Map<Player, Swing> SWINGS = new WeakHashMap<>();
@@ -77,8 +84,11 @@ public final class SwordCombat {
             double d = box.contains(eye) ? 0 : box.clip(eye, end).map(eye::distanceTo).orElse(Double.MAX_VALUE);
             if (d < best) { best = d; main = e; }
         }
+        boolean slam = move == Moves.MACE_COMBO_3;
+        Vec3 lands = p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(1.8));
+        if (slam) thud(p, lands);
         List<Entity> swept = new ArrayList<>();
-        for (Entity e : near) if (e != main && inSwing(eye, look, e, reach, move.width) && fair(p, e, main)) swept.add(e);
+        for (Entity e : near) if (e != main && (slam ? e.distanceToSqr(lands) < SLAM * SLAM : inSwing(eye, look, e, reach, move.width)) && fair(p, e, main)) swept.add(e);
         if (main == null && !swept.isEmpty()) {
             main = swept.getFirst();
             for (Entity e : swept) if (aim(eye, look, e) > aim(eye, look, main)) main = e;
@@ -90,8 +100,12 @@ public final class SwordCombat {
         landed = false;
         try {
             strike(p, main, 1);
+            if (slam && landed && main instanceof LivingEntity l) ShieldCombat.stagger(l, SLAM_STUN);
             float others = OTHERS + (1 - OTHERS) * (float) p.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO);
-            for (Entity e : swept) if (right(p, move)) strike(p, e, others);
+            for (Entity e : swept) if (right(p, move)) {
+                strike(p, e, others);
+                if (slam && e instanceof LivingEntity l && l.isAlive()) ShieldCombat.stagger(l, SLAM_STUN);
+            }
         } finally {
             hitting = null;
             share = 1;
@@ -102,6 +116,15 @@ public final class SwordCombat {
             e.hurtMarked = true;
         }
         if (landed) Packets.hit(p, move.pause);
+    }
+
+    /** dust and a boom where the mace hits the ground */
+    private static void thud(ServerPlayer p, Vec3 at) {
+        BlockPos ground = BlockPos.containing(at.x, at.y - 0.2, at.z);
+        BlockState block = p.level().getBlockState(ground);
+        if (block.isAir()) return; // swung over an edge
+        p.serverLevel().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block), at.x, at.y + 0.1, at.z, 50, 0.9, 0.05, 0.9, 0.15);
+        p.level().playSound(null, ground, SoundEvents.MACE_SMASH_GROUND, SoundSource.PLAYERS, 0.8F, 1);
     }
 
     /** is the player still holding the weapon this move belongs to? */

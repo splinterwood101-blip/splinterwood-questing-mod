@@ -2,15 +2,15 @@
 
     python3 tools/export_animations.py
 
-  blockbench/(fighter, spear, trident)_player_animations.bbmodel   what everyone else sees (third person)
-  blockbench/(fighter, spear, trident)_first_person.bbmodel        what you see: the arms, seen from the middle of the SCREEN guide
+  blockbench/(fighter, spear, trident, mace)_player_animations.bbmodel   what everyone else sees (third person)
+  blockbench/(fighter, spear, trident, mace)_first_person.bbmodel        what you see: the arms, seen from the middle of the SCREEN guide
 
 Every movement is worked out exactly as Blockbench shows it (body lean, smooth in-betweens and all) and written out as
 one plain pose per part, 40 times a second, so the game can't show anything different. Parts an animation doesn't touch
 are left alone: your legs keep walking while you block, and your head keeps looking around."""
 import json, math, os
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/../'
-FILES = ['fighter', 'spear', 'trident']
+FILES = ['fighter', 'spear', 'trident', 'mace']
 OUT = HERE + 'src/main/resources/assets/splinterwood_questing/player_animations/fighter.json'
 PARTS = {'Head': 'head', 'Body': 'torso', 'Right Arm': 'right_arm', 'Left Arm': 'left_arm', 'Right Leg': 'right_leg', 'Left Leg': 'left_leg'}
 RATE = 40

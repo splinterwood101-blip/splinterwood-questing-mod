@@ -23,13 +23,14 @@ final class SwordTrail {
     /** two points on each weapon, seen from the arm's joint (pixels): partway up, and the tip */
     private static final Vector3f[] SWORD = {new Vector3f(1.00F, -9.71F, -7.18F), new Vector3f(1.00F, -11.02F, -14.64F)};
     private static final Vector3f[] SPEAR = {new Vector3f(1.00F, -9.20F, -14.35F), new Vector3f(1.00F, -9.95F, -19.90F)};
+    private static final Vector3f[] MACE = {new Vector3f(0.62F, -8.36F, -5.39F), new Vector3f(0.62F, -7.70F, -11.72F)};
     private static final Vector3f[] TRIDENT = {new Vector3f(1.00F, -7.85F, -6.71F), new Vector3f(1.00F, -8.45F, -13.40F)};
 
     /** draws in the animation's own space (pixels, y up) */
     static void draw(PoseStack pose, MultiBufferSource buffers, Pose.Anim anim, Moves move, float age) {
         float start = Math.max(age - LENGTH, move.streakFrom), end = Math.min(age, move.streakTo);
         if (anim == null || end - start < 0.02F) return;
-        Vector3f[] on = WeaponKind.SPEAR.combo.contains(move) ? SPEAR : WeaponKind.TRIDENT.combo.contains(move) ? TRIDENT : SWORD;
+        Vector3f[] on = WeaponKind.SPEAR.combo.contains(move) ? SPEAR : WeaponKind.TRIDENT.combo.contains(move) ? TRIDENT : WeaponKind.MACE.combo.contains(move) ? MACE : SWORD;
         Matrix4f m = pose.last().pose();
         VertexConsumer out = buffers.getBuffer(RenderType.debugQuads()); // plain see-through color, both sides
         Vector3f inner = null, tip = null;

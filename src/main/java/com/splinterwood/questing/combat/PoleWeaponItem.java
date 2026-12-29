@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import java.util.Locale;
 
-/** a spear or a trident; wears down and hurts like a sword of the same material */
+/** a spear, a trident or a mace; wears down and hurts like a sword of the same material */
 public class PoleWeaponItem extends TieredItem {
     public final WeaponKind kind;
     private final int tips;

@@ -4,6 +4,7 @@
     "minecraft:mace",
     "minecraft:trident",
     "#splinterwood_questing:spears",
-    "#splinterwood_questing:tridents"
+    "#splinterwood_questing:tridents",
+    "#splinterwood_questing:maces"
   ]
 }

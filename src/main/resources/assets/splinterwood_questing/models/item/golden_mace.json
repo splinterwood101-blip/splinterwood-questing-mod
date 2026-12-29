@@ -1,0 +1,6 @@
+{
+  "parent": "splinterwood_questing:item/mace_base",
+  "textures": {
+    "0": "splinterwood_questing:item/golden_mace"
+  }
+}

@@ -96,7 +96,7 @@ public final class ShieldCombat {
         return new Vec3(way.x, 0, way.z).normalize().dot(look) < 0;
     }
 
-    private static void stagger(LivingEntity e, int ticks) {
+    static void stagger(LivingEntity e, int ticks) {
         e.addEffect(new MobEffectInstance(SplinterwoodQuesting.STAGGERED, ticks, 0, false, true));
     }
 

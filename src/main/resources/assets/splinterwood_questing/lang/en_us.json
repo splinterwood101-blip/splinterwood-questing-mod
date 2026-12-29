@@ -78,5 +78,11 @@
   "item.splinterwood_questing.trident.tip1": "Hold right-click to throw it (20 stamina)",
   "item.splinterwood_questing.trident.tip2": "With a shield: sneak and hold right-click",
   "item.splinterwood_questing.trident.tip3": "Pick it up where it lands",
-  "entity.splinterwood_questing.thrown_trident": "Thrown Trident"
+  "entity.splinterwood_questing.thrown_trident": "Thrown Trident",
+  "item.splinterwood_questing.wooden_mace": "Wooden Mace",
+  "item.splinterwood_questing.stone_mace": "Stone Mace",
+  "item.splinterwood_questing.iron_mace": "Iron Mace",
+  "item.splinterwood_questing.golden_mace": "Golden Mace",
+  "item.splinterwood_questing.diamond_mace": "Diamond Mace",
+  "item.splinterwood_questing.mace.tip1": "The third swing staggers everyone around it"
 }

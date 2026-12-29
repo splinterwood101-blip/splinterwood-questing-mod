@@ -40,7 +40,7 @@ public final class GamePictures {
     static {
         SHOTS.add(new Shot("click", CameraType.FIRST_PERSON, Moves.SWORD_COMBO_1, 0));
         SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, Moves.SWORD_COMBO_1, 38));
-        for (Moves m : Moves.values()) if (m.name().startsWith("SPEAR") || m.name().startsWith("TRIDENT_C")) {
+        for (Moves m : Moves.values()) if (m.name().startsWith("SPEAR") || m.name().startsWith("TRIDENT_C") || m.name().startsWith("MACE")) {
             SHOTS.add(new Shot("0hit", CameraType.FIRST_PERSON, m, 0));
             SHOTS.add(new Shot("2hit", CameraType.THIRD_PERSON_FRONT, m, 25));
         }
@@ -110,6 +110,7 @@ public final class GamePictures {
             else if (s.move == Moves.TRIDENT_THROW) mc.options.keyUse.setDown(false);
             else FighterAnims.play(mc.player, s.move);
         }
+        if (age == 12 && s.move == Moves.MACE_COMBO_3) for (var m : ENEMIES) System.out.println("TEST slammed " + ((net.minecraft.world.entity.LivingEntity) m).getActiveEffects());
         if (age == 13) state(s.name);
         if (age == 13) System.out.printf("TEST end %s %s moved %.2f%n", s.name, s.move, mc.player.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, mc.player.getY(), 0.5)));
         name = String.format("%s_%s_%02d", s.name, s.move.animation(), age);
@@ -183,6 +184,7 @@ public final class GamePictures {
             String m = s.move.name();
             boolean thrown = s.move == Moves.TRIDENT_THROW;
             if (m.startsWith("SPEAR")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.IRON_SPEAR.get().getDefaultInstance());
+            if (m.startsWith("MACE")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.IRON_MACE.get().getDefaultInstance());
             if (m.startsWith("TRIDENT")) p.setItemInHand(InteractionHand.MAIN_HAND, (thrown ? SplinterwoodQuesting.DIAMOND_TRIDENT : SplinterwoodQuesting.IRON_TRIDENT).get().getDefaultInstance());
             if (s.name.equals("0block")) p.setItemInHand(InteractionHand.MAIN_HAND, SplinterwoodQuesting.DIAMOND_SPEAR.get().getDefaultInstance());
             if (s.name.equals("bash")) p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance());
@@ -192,6 +194,7 @@ public final class GamePictures {
             if (s.enemy == NONE) return;
             stand(p, s.enemy);
             if (s.name.equals("click")) stand(p, 40);
+            if (s.move == Moves.MACE_COMBO_3) stand(p, 75);
         });
     }
 
