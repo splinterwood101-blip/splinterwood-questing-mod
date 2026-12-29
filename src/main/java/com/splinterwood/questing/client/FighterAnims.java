@@ -101,11 +101,14 @@ public final class FighterAnims {
         if (Objects.equals(key, PLAYING.get(id))) return;
         if (!(PlayerAnimationAccess.getPlayerAnimationLayer(p, LAYER) instanceof PlayerAnimationController c)) return;
         for (int i = 0; i < c.getModifierCount(); i++) if (c.getModifier(i) instanceof ClockModifier m) m.restart();
-        // the library remembers the end of the last move and would ease in from there; you've long been standing normally
-        if (!PLAYING.containsKey(id) && now - RESTING.getOrDefault(id, -100.0) >= FADE_OUT) c.stop();
+        // standing normally again: nothing of the last move may be left to ease in from
+        if (!PLAYING.containsKey(id) && now - RESTING.getOrDefault(id, -100.0) >= FADE_OUT) {
+            c.stop();
+            c.removeModifierIf(m -> m instanceof AbstractFadeModifier);
+        }
         var fade = AbstractFadeModifier.standardFadeIn(d != null ? FADE_IN : FADE_OUT, EasingType.EASE_IN_OUT_SINE);
-        if (anim == null) c.replaceAnimationWithFade(fade, (Animation) null);
-        else if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim))) return;
+        // "relax" is an empty animation: without one the library stops at once and the arms snap back instead of easing
+        if (!c.replaceAnimationWithFade(fade, SplinterwoodQuesting.id(anim == null ? "relax" : anim))) return;
         if (key == null) { PLAYING.remove(id); RESTING.put(id, now); } else PLAYING.put(id, key);
         SwordWrist.change(p, d == null ? null : d.move, anim, d != null ? FADE_IN : FADE_OUT);
     }

@@ -140,6 +140,8 @@ for anim in animations('player_animations'):
         for channel, keys in bone.items():
             if len({tuple(v) for v in keys.values()}) == 1: bone[channel] = {'0': next(iter(keys.values()))}
     out['animations'][anim['name']] = {'loop': True if anim['loop'] == 'loop' else 'hold_on_last_frame', 'animation_length': anim['length'], 'bones': bones}
+# nothing moves: gives the arms time to ease back to normal after a move
+out['animations']['relax'] = {'loop': False, 'animation_length': 0.3, 'bones': {}}
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 for n, a in out['animations'].items(): print(f"{n}: {a['animation_length']}s, moves {', '.join(a['bones'])}")
