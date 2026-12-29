@@ -116,6 +116,7 @@ public final class Characters {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         CharacterData d = CharacterData.of(p);
         if (d.chosen()) giveGear(p, d);
+        d.classes.values().forEach(CharacterData.Progress::topUp); // characters from before level 1 gave a point
         refresh(p);
     }
 

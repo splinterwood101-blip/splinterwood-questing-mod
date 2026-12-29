@@ -162,7 +162,7 @@ public final class GamePictures {
             case 42 -> { say("cheating refused " + ClientCharacter.get().progress().taken);
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.TakePerks(ranks(
                     Perk.TOUGH, 5, Perk.DEEP_BREATHS, 4, Perk.DODGE_ROLL, 2, Perk.BREATHER, 4, Perk.STEADY_SHIELD, 3, Perk.SECOND_WIND, 4, Perk.NOT_TODAY, 1,
-                    Perk.RIPOSTE, 4, Perk.FLOW, 3, Perk.BLOODLUST, 5, Perk.NO_MERCY, 4, Perk.RINGING_BLOWS, 3, Perk.FINISHER, 1, Perk.RAGE, 1))); }
+                    Perk.RIPOSTE, 4, Perk.FLOW, 3, Perk.BLOODLUST, 5, Perk.NO_MERCY, 4, Perk.RINGING_BLOWS, 3, Perk.FINISHER, 3, Perk.RAGE, 1))); }
             case 48 -> { say("two trees, left " + ClientCharacter.get().progress().perks + " max health " + mc.player.getMaxHealth()); mc.setScreen(new PerkScreen()); }
             case 52 -> { picture("perk_3_full"); mc.setScreen(null); server(p -> p.setHealth(p.getMaxHealth())); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }
             case 60 -> { mc.options.keyLeft.setDown(true); }

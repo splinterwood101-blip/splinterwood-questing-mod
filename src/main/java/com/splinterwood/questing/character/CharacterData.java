@@ -21,7 +21,7 @@ public final class CharacterData {
 
     /** one class's own level and the points spent in it */
     public static final class Progress {
-        public int level = 1, xp, points, perks;
+        public int level = 1, xp, points, perks = PERKS_PER_LEVEL;
         public final Map<Stat, Integer> spent = new EnumMap<>(Stat.class);
         /** perks and their ranks; `perks` is the points not used yet */
         public final Map<Perk, Integer> taken = new EnumMap<>(Perk.class);
@@ -40,6 +40,9 @@ public final class CharacterData {
             p.taken.putAll(taken);
             return p;
         }));
+
+        /** one perk point for every level, the first included: 50 in all, enough for two whole trees */
+        void topUp() { perks += Math.max(0, level * PERKS_PER_LEVEL - perks - taken.entrySet().stream().mapToInt(e -> e.getValue() * e.getKey().cost()).sum()); }
 
         /** XP needed to finish the current level */
         public int needed() { int n = level - 1; return 60 + 30 * n + 2 * n * n; }
