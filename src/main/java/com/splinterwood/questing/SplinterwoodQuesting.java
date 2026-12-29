@@ -1,6 +1,7 @@
 package com.splinterwood.questing;
 
 import com.splinterwood.questing.character.CharacterData;
+import com.splinterwood.questing.character.ClassArmorItem;
 import com.splinterwood.questing.character.ExtraLoot;
 import com.splinterwood.questing.combat.FighterTridentItem;
 import com.splinterwood.questing.combat.PoleWeaponItem;
@@ -15,8 +16,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.Tiers;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +30,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+import java.util.Map;
 
 @Mod(SplinterwoodQuesting.ID)
 public final class SplinterwoodQuesting {
@@ -53,6 +62,17 @@ public final class SplinterwoodQuesting {
     public static final DeferredItem<PoleWeaponItem> WOODEN_MACE = mace("wooden", Tiers.WOOD), STONE_MACE = mace("stone", Tiers.STONE),
             IRON_MACE = mace("iron", Tiers.IRON), GOLDEN_MACE = mace("golden", Tiers.GOLD), DIAMOND_MACE = mace("diamond", Tiers.DIAMOND);
 
+    public static final DeferredRegister<ArmorMaterial> ARMOR = DeferredRegister.create(Registries.ARMOR_MATERIAL, ID);
+    /** between leather and iron: 10 armor for the whole set (leather 7, iron 15) */
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> ROOKIE_FIGHTER = ARMOR.register("rookie_fighter", () -> new ArmorMaterial(
+            Map.of(ArmorItem.Type.HELMET, 2, ArmorItem.Type.CHESTPLATE, 4, ArmorItem.Type.LEGGINGS, 3, ArmorItem.Type.BOOTS, 1, ArmorItem.Type.BODY, 4),
+            12, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(Items.LEATHER, Items.IRON_INGOT), List.of(new ArmorMaterial.Layer(id("rookie_fighter"))), 0, 0));
+    private static DeferredItem<ClassArmorItem> rookie(ArmorItem.Type type) {
+        return ITEMS.registerItem("rookie_fighter_" + type.getName(), p -> new ClassArmorItem("rookie_fighter", ROOKIE_FIGHTER, type, 12, p), new Item.Properties());
+    }
+    public static final DeferredItem<ClassArmorItem> ROOKIE_HELMET = rookie(ArmorItem.Type.HELMET), ROOKIE_CHESTPLATE = rookie(ArmorItem.Type.CHESTPLATE),
+            ROOKIE_LEGGINGS = rookie(ArmorItem.Type.LEGGINGS), ROOKIE_BOOTS = rookie(ArmorItem.Type.BOOTS);
+
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownWeapon>> THROWN_TRIDENT = ENTITIES.register("thrown_trident", () -> EntityType.Builder
             .<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build("thrown_trident"));
@@ -66,6 +86,7 @@ public final class SplinterwoodQuesting {
             .build());
 
     public SplinterwoodQuesting(IEventBus bus) {
+        ARMOR.register(bus);
         ITEMS.register(bus);
         EFFECTS.register(bus);
         ENTITIES.register(bus);

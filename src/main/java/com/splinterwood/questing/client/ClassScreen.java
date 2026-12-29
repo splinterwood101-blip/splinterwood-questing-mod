@@ -74,13 +74,13 @@ final class ClassScreen extends Screen {
             if (s.body()) a += 11; else b += 11;
         }
         // starting gear, under the class cards
-        int across = (list - 8) / 20, gy = y + 26 + CARDS * 26;
+        int across = (list + 2) / 17, gy = y + 26 + CARDS * 26;
         g.drawString(font, text("choose.gear"), x + 8, gy, Ui.MUTED, false);
         List<Item> gear = picked.gear();
         for (int i = 0; i < gear.size(); i++) {
-            int gx = x + 8 + i % across * 20, at = gy + 11 + i / across * 20;
-            Ui.inset(g, gx, at, 18, 18);
-            g.renderItem(new ItemStack(gear.get(i)), gx + 1, at + 1);
+            int gx = x + 8 + i % across * 17, at = gy + 11 + i / across * 17;
+            Ui.inset(g, gx, at, 16, 16);
+            g.renderItem(new ItemStack(gear.get(i)), gx, at);
         }
 
         int note = y + h - 26;

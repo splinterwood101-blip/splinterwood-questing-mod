@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = SplinterwoodQuesting.ID, dist = Dist.CLIENT)
@@ -26,11 +27,13 @@ public final class ClientSetup {
 
     public ClientSetup(IEventBus bus) {
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(SplinterwoodQuesting.THROWN_TRIDENT.get(), ThrownWeaponRenderer::new));
+        bus.addListener((RegisterClientExtensionsEvent e) -> e.registerItem(ArmorModels.WORN, SplinterwoodQuesting.ROOKIE_HELMET.get(), SplinterwoodQuesting.ROOKIE_CHESTPLATE.get(),
+                SplinterwoodQuesting.ROOKIE_LEGGINGS.get(), SplinterwoodQuesting.ROOKIE_BOOTS.get()));
         bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(CHARACTER_KEY); e.register(PERKS_KEY); Skills.KEYS.values().forEach(e::register); });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.AIR_LEVEL, SplinterwoodQuesting.id("stamina"), Hud::render));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientCharacter.forget());
         FighterAnims.init();
-        bus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) m -> { FirstPerson.load(m); SwordWrist.load(m); }));
+        bus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) m -> { FirstPerson.load(m); SwordWrist.load(m); ArmorModels.load(m); }));
         bus.addListener((EntityRenderersEvent.AddLayers e) -> e.getSkins().forEach(skin -> {
             if (e.getSkin(skin) instanceof PlayerRenderer r) r.addLayer(new SwordTrail.Layer(r));
         }));

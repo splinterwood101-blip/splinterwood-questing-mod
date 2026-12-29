@@ -16,8 +16,9 @@ import java.util.function.Supplier;
 public enum PlayerClass implements StringRepresentable {
     //      health defense speed endurance immunity willpower mind | strength dexterity psyco-netic occult luck charisma alchemy
     FIGHTER(new int[]{7, 6, 5, 6, 6, 4, 3, 7, 6, 3, 3, 4, 4, 3},
-            // still to come: rookie fighter armor. Added here, they reach existing characters too.
-            List.of(() -> Items.IRON_SWORD, SplinterwoodQuesting.SHORT_SHIELD::get, SplinterwoodQuesting.IRON_SPEAR::get, SplinterwoodQuesting.IRON_TRIDENT::get, SplinterwoodQuesting.IRON_MACE::get));
+            // anything added here reaches existing characters too
+            List.of(() -> Items.IRON_SWORD, SplinterwoodQuesting.SHORT_SHIELD::get, SplinterwoodQuesting.IRON_SPEAR::get, SplinterwoodQuesting.IRON_TRIDENT::get, SplinterwoodQuesting.IRON_MACE::get,
+                    SplinterwoodQuesting.ROOKIE_HELMET::get, SplinterwoodQuesting.ROOKIE_CHESTPLATE::get, SplinterwoodQuesting.ROOKIE_LEGGINGS::get, SplinterwoodQuesting.ROOKIE_BOOTS::get));
 
     public static final Codec<PlayerClass> CODEC = StringRepresentable.fromEnum(PlayerClass::values);
     private final int[] start;

@@ -148,5 +148,9 @@
   "perk.splinterwood_questing.lead_by_example": "Lead by Example",
   "perk.splinterwood_questing.lead_by_example.about": "When you kill an enemy, allies near you heal %s hearts.",
   "perk.splinterwood_questing.champions_call": "Champion's Call",
-  "perk.splinterwood_questing.champions_call.about": "For 20 seconds, allies near you heal, do 30%% more damage and can't die. You heal a little too. Ready again after 2 minutes."
+  "perk.splinterwood_questing.champions_call.about": "For 20 seconds, allies near you heal, do 30%% more damage and can't die. You heal a little too. Ready again after 2 minutes.",
+  "item.splinterwood_questing.rookie_fighter_helmet": "Rookie Fighter Helmet",
+  "item.splinterwood_questing.rookie_fighter_chestplate": "Rookie Fighter Chestplate",
+  "item.splinterwood_questing.rookie_fighter_leggings": "Rookie Fighter Leggings",
+  "item.splinterwood_questing.rookie_fighter_boots": "Rookie Fighter Boots"
 }

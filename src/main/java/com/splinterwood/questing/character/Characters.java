@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -47,6 +48,7 @@ public final class Characters {
             d.gear.add(id);
             ItemStack stack = new ItemStack(item);
             if (item instanceof ShieldItem && p.getOffhandItem().isEmpty()) p.setItemSlot(EquipmentSlot.OFFHAND, stack);
+            else if (item instanceof ArmorItem a && p.getItemBySlot(a.getEquipmentSlot()).isEmpty()) p.setItemSlot(a.getEquipmentSlot(), stack);
             else if (!p.getInventory().add(stack)) p.drop(stack, false);
         }
     }

@@ -207,7 +207,15 @@ public final class GamePictures {
                 p.interactOn(trader, InteractionHand.MAIN_HAND); say("20 emeralds with haggler, charisma 4: " + trader.getOffers().getFirst().getCostA()); });
             case 392 -> { picture("perk_8_trade"); mc.player.closeContainer(); }
             case 750 -> server(p -> { wolf.invulnerableTime = 0; wolf.hurt(p.damageSources().genericKill(), 500); say("call over, wolf alive " + wolf.isAlive()); });
-            case 756 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
+            case 752 -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.mouseHandler.releaseMouse(); say("worn " + java.util.stream.StreamSupport.stream(mc.player.getArmorSlots().spliterator(), false).toList() + " armor " + mc.player.getArmorValue()); server(p -> { wolf.discard(); p.connection.teleport(0.5, p.getY(), 0.5, 0, 0); }); }
+            case 762 -> picture("armor_front");
+            case 763 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 767 -> { picture("armor_back"); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.options.keyShift.setDown(true); }
+            case 775 -> { picture("armor_sneak"); mc.options.keyShift.setDown(false); mc.options.keyUp.setDown(true); }
+            case 787 -> { picture("armor_walk"); mc.options.keyUp.setDown(false); }
+            case 795 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            case 798 -> picture("armor_inventory");
+            case 800 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
             default -> {}
         }
         if (t >= 62 && t <= 73) picture(String.format("roll_%02d", t - 62));
