@@ -16,8 +16,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -336,9 +336,25 @@ public final class Perks {
         SCARED.entrySet().removeIf(s -> !s.getKey().isAlive() || now(s.getKey()) >= s.getValue().until);
         SCARED.forEach((m, fear) -> {
             if (!(m instanceof PathfinderMob walker) || !m.getNavigation().isDone()) return;
-            Vec3 away = DefaultRandomPos.getPosAway(walker, 12, 6, fear.of.position());
-            if (away != null) m.getNavigation().moveTo(away.x, away.y, away.z, 1.3);
+            flee(walker, fear.of.position());
         });
+    }
+
+    /** straight away from there, or whichever side gets it furthest */
+    private static void flee(PathfinderMob m, Vec3 from) {
+        Vec3 away = m.position().subtract(from).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : away.normalize();
+        Path best = null;
+        double furthest = m.position().distanceToSqr(from);
+        for (float turn : new float[]{0, 0.8F, -0.8F, 1.6F, -1.6F}) {
+            Vec3 to = m.position().add(away.yRot(turn).scale(9));
+            Path path = m.getNavigation().createPath(to.x, to.y, to.z, 1);
+            if (path == null || path.getEndNode() == null) continue;
+            double d = path.getEndNode().asVec3().distanceToSqr(from);
+            if (d > furthest) { furthest = d; best = path; }
+            if (turn == 0 && d > 64) break; // the way is clear
+        }
+        if (best != null) m.getNavigation().moveTo(best, 1.4);
     }
 
     @SubscribeEvent

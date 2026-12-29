@@ -45,7 +45,7 @@ final class Roll {
         e.getPoseStack().pushPose();
         PUSHED.add(p.getId());
         // around the middle of the curled-up body, which is close to the ground halfway through
-        float middle = 0.95F - 0.35F * tuck;
+        float middle = 0.95F - 0.2F * tuck;
         e.getPoseStack().translate(0, middle, 0);
         e.getPoseStack().mulPose(new Quaternionf().rotateAxis(turn, (float) way.z, 0, (float) -way.x));
         e.getPoseStack().translate(0, -0.95F, 0);

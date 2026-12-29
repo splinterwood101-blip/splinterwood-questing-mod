@@ -116,8 +116,14 @@ final class PerkScreen extends Screen {
             int whole = perks(t).stream().mapToInt(k -> k.ranks * k.cost()).sum();
             String sum = spent + "/" + whole;
             g.fill(from, y + 20, from + col, y + h - 60, 0x30000000);
-            g.drawString(font, t.label(), from + 4, y + 23, Ui.BRASS, false);
-            g.drawString(font, sum, from + col - 4 - font.width(sum), y + 23, spent > 0 ? Ui.GAIN : Ui.MUTED, false);
+            // long names shrink to leave room for the number
+            float fit = Math.min(1, (col - 12 - font.width(sum)) / (float) font.width(t.label()));
+            g.pose().pushPose();
+            g.pose().translate(from + 3, y + 23 + (1 - fit) * 4, 0);
+            g.pose().scale(fit, fit, 1);
+            g.drawString(font, t.label(), 0, 0, Ui.BRASS, false);
+            g.pose().popPose();
+            g.drawString(font, sum, from + col - 3 - font.width(sum), y + 23, spent > 0 ? Ui.GAIN : Ui.MUTED, false);
             for (int row = 0; row < Perk.OPENS.length; row++) {
                 int mid = nodeY(row) + NODE / 2, m = middle(t), line = open(then, t, row) ? Ui.BRASS : 0xFF45484E;
                 if (row > 0) g.fill(m - 1, nodeY(row - 1) + NODE / 2 + 1, m + 1, mid, line);

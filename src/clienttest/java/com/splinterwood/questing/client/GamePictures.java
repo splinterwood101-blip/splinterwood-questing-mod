@@ -170,11 +170,11 @@ public final class GamePictures {
             case 64 -> { mc.options.keyLeft.setDown(false); server(p -> { float h = p.getHealth(); var m = spawn(p, net.minecraft.world.entity.EntityType.HUSK, 1, 0, false); husk = m;
                 p.hurt(p.damageSources().mobAttack(m), 6); say("hit during roll: lost " + (h - p.getHealth())); }); }
             case 80 -> { say("after roll x " + mc.player.getX() + " stamina " + ClientCharacter.stamina); server(p -> { float h = p.getHealth(); p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 6); say("same hit standing: lost " + (h - p.getHealth())); }); mc.options.setCameraType(CameraType.FIRST_PERSON); }
-            case 86 -> press(Perk.DODGE_ROLL);
-            case 90 -> picture("perk_4_roll_first");
-            case 100 -> server(p -> { p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 26); say("in danger, health " + p.getHealth()); });
-            case 205 -> server(p -> { say("second wind, health " + p.getHealth()); p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 500); say("killing blow, health " + p.getHealth() + " alive " + p.isAlive()); });
-            case 208 -> picture("perk_5_not_today");
+            case 94 -> press(Perk.DODGE_ROLL);
+            case 98 -> { picture("perk_4_roll_first"); say("first person roll, pitch " + mc.gameRenderer.getMainCamera().getXRot()); }
+            case 104 -> server(p -> { p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 26); say("in danger, health " + p.getHealth()); });
+            case 209 -> server(p -> { say("second wind, health " + p.getHealth()); p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 500); say("killing blow, health " + p.getHealth() + " alive " + p.isAlive()); });
+            case 211 -> picture("perk_5_not_today");
             case 212 -> server(p -> { p.setHealth(p.getMaxHealth()); husk.discard(); p.connection.teleport(0.5, p.getY(), 0.5, 0, 0); husk = spawn(p, net.minecraft.world.entity.EntityType.HUSK, 0, 2.2, false); husk.setHealth(20); husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200); husk.setHealth(200); say("plain hit next"); });
             case 216 -> { FighterInput.next(Moves.SWORD_COMBO_1); FighterInput.swing(mc.player); }
             case 236 -> { say("stamina " + ClientCharacter.stamina + ", rage and hit next (1.3 + bloodlust)"); press(Perk.RAGE); }
@@ -191,6 +191,7 @@ public final class GamePictures {
             case 302 -> press(Perk.WAR_CRY);
             case 304 -> server(p -> say("cried, husk at " + husk.distanceTo(p) + " target " + ((net.minecraft.world.entity.Mob) husk).getTarget()));
             case 306 -> { press(Perk.CHAMPIONS_CALL); server(p -> say("wolf health " + wolf.getHealth())); }
+            case 320, 330 -> server(p -> { var m = (net.minecraft.world.entity.Mob) husk; say("scared husk at " + m.distanceTo(p) + " walking " + !m.getNavigation().isDone() + " speed " + m.getSpeed() + " noai " + m.isNoAi() + " effects " + m.getActiveEffects() + " goals " + m.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().toString()).toList()); });
             case 340 -> picture("perk_7_call");
             case 370 -> server(p -> { say("called, wolf health " + wolf.getHealth() + "/" + wolf.getMaxHealth() + ", scared husk at " + husk.distanceTo(p) + " target " + ((net.minecraft.world.entity.Mob) husk).getTarget());
                 husk.invulnerableTime = 0; husk.hurt(p.damageSources().mobAttack(wolf), 4); wolf.invulnerableTime = 0; wolf.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 500); say("killing blow on wolf, health " + wolf.getHealth() + " alive " + wolf.isAlive()); });

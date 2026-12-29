@@ -69,7 +69,7 @@ final class Skills {
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
             if (on || waiting) {
-                if (!on) g.fill(x + 1, y + 1, x + 19, y + 19, 0x90101214);
+                g.fill(x + 1, y + 1, x + 19, y + 19, 0x90101214);
                 String s = "" + ((on ? t.active : t.ready) - now + 19) / 20;
                 g.drawString(font, s, x + (21 - font.width(s)) / 2, y + 7, on ? 0xFFF3D08A : Ui.TEXT, true);
             } else if (KEYS.containsKey(k) && !KEYS.get(k).isUnbound()) {
