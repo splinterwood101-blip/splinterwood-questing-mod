@@ -319,7 +319,7 @@ public final class Perks {
             s.fight = -1;
             if (value(p, Perk.BREATHER) > 0) heal(p, value(p, Perk.BREATHER) * 2);
         }
-        if (now < s.wind && (s.wind - now) % 20 == 0) p.heal(value(p, Perk.SECOND_WIND) * 2 / (WIND_TIME / 20F));
+        if (now <= s.wind && s.wind - now < WIND_TIME && (s.wind - now) % 20 == 0) p.heal(value(p, Perk.SECOND_WIND) * 2 / (WIND_TIME / 20F));
         if (now < s.rage && now % 4 == 0) p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 0.9, p.getZ(), 1, 0.35, 0.5, 0.35, 0.01);
         if (now >= s.call) return;
         if (now % 5 == 0) ring(p, 2 + now % 20 * 0.1, 16, GOLD);
