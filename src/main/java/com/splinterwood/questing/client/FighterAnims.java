@@ -53,6 +53,7 @@ public final class FighterAnims {
         double now = MoveTime.of(p, 0);
         Animation a = PlayerAnimResources.getAnimation(SplinterwoodQuesting.id(move.animation()));
         DOING.put(p.getId(), new Doing(move, now, now + (a == null ? 10 : (int) Math.ceil(a.length()))));
+        if (move == Moves.DODGE_ROLL) Roll.start(p);
         if (p == Minecraft.getInstance().player) FirstPerson.start(move);
         update(p, now);
     }

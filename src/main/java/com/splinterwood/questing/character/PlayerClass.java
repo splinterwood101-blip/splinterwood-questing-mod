@@ -14,8 +14,8 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 public enum PlayerClass implements StringRepresentable {
-    //      health defense speed endurance immunity willpower mind | strength dexterity psyco-netic occult luck
-    FIGHTER(new int[]{7, 6, 5, 6, 6, 4, 3, 7, 6, 3, 3, 4},
+    //      health defense speed endurance immunity willpower mind | strength dexterity psyco-netic occult luck charisma alchemy
+    FIGHTER(new int[]{7, 6, 5, 6, 6, 4, 3, 7, 6, 3, 3, 4, 4, 3},
             // still to come: rookie fighter armor. Added here, they reach existing characters too.
             List.of(() -> Items.IRON_SWORD, SplinterwoodQuesting.SHORT_SHIELD::get, SplinterwoodQuesting.IRON_SPEAR::get, SplinterwoodQuesting.IRON_TRIDENT::get, SplinterwoodQuesting.IRON_MACE::get));
 

@@ -34,7 +34,8 @@ final class ClientCharacter {
         xpNote = 40;
     }
 
-    static boolean enough(float cost) {
+    static boolean enough(float normal) {
+        float cost = Skills.cost(normal);
         if (stamina >= cost) return true;
         if (flash == 0) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.DISPENSER_FAIL, 1.2F, 0.4F));
         flash = 10;
@@ -46,7 +47,7 @@ final class ClientCharacter {
         PacketDistributor.sendToServer(new Packets.Choose(playerClass));
     }
 
-    static void forget() { data = null; waiting = false; flash = xpNote = 0; }
+    static void forget() { data = null; waiting = false; flash = xpNote = 0; Skills.forget(); Roll.forget(); }
 
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
@@ -55,7 +56,10 @@ final class ClientCharacter {
         if (xpNote > 0) xpNote--;
         if (mc.screen == null && mc.player.isAlive()) {
             if (data != null && !data.chosen() && !waiting) mc.setScreen(new ClassScreen());
-            else while (ClientSetup.CHARACTER_KEY.consumeClick()) if (get().chosen()) mc.setScreen(new CharacterScreen());
+            else {
+                while (ClientSetup.CHARACTER_KEY.consumeClick()) if (get().chosen()) mc.setScreen(new CharacterScreen());
+                while (ClientSetup.PERKS_KEY.consumeClick()) if (get().chosen()) mc.setScreen(new PerkScreen());
+            }
         }
     }
 

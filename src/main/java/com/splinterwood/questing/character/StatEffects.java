@@ -36,7 +36,7 @@ public final class StatEffects {
 
     // ---- body ----
     /** half hearts */
-    public static double health(CharacterData c) { return Math.max(-10, over(c, Stat.HEALTH)); }
+    public static double health(CharacterData c) { return Math.max(-10, over(c, Stat.HEALTH)) + c.perk(Perk.TOUGH) * 2; }
     public static double armor(CharacterData c) { return Math.max(0, over(c, Stat.DEFENSE) * 0.4); }
     public static double speed(CharacterData c) { return Mth.clamp(over(c, Stat.SPEED) * 0.01, -0.1, 0.3); }
     public static float maxStamina(CharacterData c) { return Math.max(40, 100 + over(c, Stat.ENDURANCE) * 8); }
@@ -53,6 +53,12 @@ public final class StatEffects {
     public static double attackSpeed(CharacterData c) { return Mth.clamp(over(c, Stat.DEXTERITY) * 0.005, -0.05, 0.25); }
     /** the chance of one extra item from monsters, ores and chests */
     public static double extraLoot(CharacterData c) { return Math.max(0, over(c, Stat.LUCK) * 0.01); }
+
+    // ---- skill ----
+    /** how much less villagers ask (below 0: more) */
+    public static double discount(CharacterData c) { return Mth.clamp(over(c, Stat.CHARISMA) * 0.01, -0.05, 0.4) + c.perk(Perk.HAGGLER) / 100.0; }
+    /** how much longer bad effects from you last on others */
+    public static double lasting(CharacterData c) { return Mth.clamp(over(c, Stat.ALCHEMY) * 0.03, -0.12, 1.35); }
 
     /** the damage a weapon does in this character's hands (1 = normal) */
     public static double damage(CharacterData c, ItemStack weapon) {
@@ -84,14 +90,26 @@ public final class StatEffects {
     @SubscribeEvent
     public static void onDamage(LivingIncomingDamageEvent e) {
         DamageSource source = e.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer p) || !source.isDirect() && !(source.getDirectEntity() instanceof ThrownTrident) && !(source.getDirectEntity() instanceof ThrownWeapon)) return;
+        if (!(source.getEntity() instanceof ServerPlayer p) || !weaponBlow(source)) return;
         CharacterData c = CharacterData.of(p);
         if (c.chosen()) e.setAmount((float) (e.getAmount() * damage(c, weapon(p, source))));
     }
 
+    /** struck with a weapon in hand, or one that was thrown */
+    static boolean weaponBlow(DamageSource source) { return source.isDirect() || source.getDirectEntity() instanceof ThrownTrident || source.getDirectEntity() instanceof ThrownWeapon; }
+
     static ItemStack weapon(ServerPlayer p, DamageSource source) {
         ItemStack w = source.getWeaponItem();
         return w == null || w.isEmpty() ? p.getMainHandItem() : w;
+    }
+
+    /** alchemy: poison, slowness and the like last longer on whoever you use them on */
+    @SubscribeEvent
+    public static void onGiven(MobEffectEvent.Added e) {
+        var effect = e.getEffectInstance();
+        if (effect == null || e.getEntity() == e.getEffectSource() || !(e.getEffectSource() instanceof ServerPlayer p) || effect.isInfiniteDuration() || effect.getEffect().value().getCategory() != MobEffectCategory.HARMFUL) return;
+        CharacterData c = CharacterData.of(p);
+        if (c.chosen()) effect.duration = Math.max(1, (int) Math.round(effect.duration * (1 + lasting(c))));
     }
 
     /** status immunity and willpower make bad effects end sooner */

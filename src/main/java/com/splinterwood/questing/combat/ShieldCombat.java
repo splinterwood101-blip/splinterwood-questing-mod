@@ -1,6 +1,7 @@
 package com.splinterwood.questing.combat;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.character.Perks;
 import com.splinterwood.questing.character.Stamina;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.core.particles.ParticleTypes;
@@ -70,19 +71,21 @@ public final class ShieldCombat {
             e.setShieldDamage(0);
             parry(p, source);
         } else if (e.getOriginalBlock()) {
-            e.setBlockedDamage(e.getOriginalBlockedDamage() * BLOCKED);
+            e.setBlockedDamage(e.getOriginalBlockedDamage() * Perks.blocks(p, BLOCKED));
+            Perks.blocked(p, false);
             p.level().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.1F);
         }
     }
 
     private static void parry(ServerPlayer p, DamageSource source) {
         ServerLevel level = p.serverLevel();
+        Perks.blocked(p, true);
         Packets.show(p, Moves.SHIELD_PARRY);
         level.playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35F, 1.9F);
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.9)).subtract(0, 0.3, 0);
         level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.35);
         if (source.isDirect() && source.getEntity() instanceof LivingEntity attacker) {
-            stagger(attacker, PARRY_STUN);
+            stagger(p, attacker, PARRY_STUN);
             attacker.knockback(0.5, p.getX() - attacker.getX(), p.getZ() - attacker.getZ());
         }
     }
@@ -96,8 +99,8 @@ public final class ShieldCombat {
         return new Vec3(way.x, 0, way.z).normalize().dot(look) < 0;
     }
 
-    static void stagger(LivingEntity e, int ticks) {
-        e.addEffect(new MobEffectInstance(SplinterwoodQuesting.STAGGERED, ticks, 0, false, true));
+    static void stagger(ServerPlayer by, LivingEntity e, int ticks) {
+        e.addEffect(new MobEffectInstance(SplinterwoodQuesting.STAGGERED, Perks.stagger(by, ticks), 0, false, true));
     }
 
     /** a staggered enemy's own hits do nothing */
@@ -133,7 +136,7 @@ public final class ShieldCombat {
             s.bashed.add(target.getId());
             if (!target.hurt(p.damageSources().playerAttack(p), BASH_DAMAGE)) continue;
             target.knockback(1.1, -look.x, -look.z);
-            stagger(target, BASH_STUN);
+            stagger(p, target, BASH_STUN);
             p.level().playSound(null, target.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1, 0.8F);
             ItemStack shield = p.getUseItem();
             if (shield.getItem() instanceof ShortShieldItem) shield.hurtAndBreak(1, p, LivingEntity.getSlotForHand(p.getUsedItemHand()));

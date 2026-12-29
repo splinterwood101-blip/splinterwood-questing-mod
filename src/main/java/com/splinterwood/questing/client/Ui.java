@@ -1,6 +1,8 @@
 package com.splinterwood.questing.client;
 
+import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.character.CharacterData;
+import com.splinterwood.questing.character.Perk;
 import com.splinterwood.questing.character.Stat;
 import com.splinterwood.questing.character.StatEffects;
 import net.minecraft.client.Minecraft;
@@ -63,6 +65,34 @@ final class Ui {
             case PSYCO_NETIC -> Items.AMETHYST_SHARD;
             case OCCULT -> Items.BONE;
             case LUCK -> Items.RABBIT_FOOT;
+            case CHARISMA -> Items.EMERALD;
+            case ALCHEMY -> Items.DRAGON_BREATH;
+        });
+    }
+
+    static ItemStack icon(Perk k) {
+        return new ItemStack(switch (k) {
+            case TOUGH -> Items.GOLDEN_APPLE;
+            case DEEP_BREATHS -> Items.COOKED_BEEF;
+            case DODGE_ROLL -> Items.LEATHER_BOOTS;
+            case BREATHER -> Items.CAMPFIRE;
+            case STEADY_SHIELD -> SplinterwoodQuesting.SHORT_SHIELD.get();
+            case SECOND_WIND -> Items.WIND_CHARGE;
+            case NOT_TODAY -> Items.TOTEM_OF_UNDYING;
+            case RIPOSTE -> Items.IRON_SWORD;
+            case FLOW -> Items.SUGAR;
+            case BLOODLUST -> Items.REDSTONE;
+            case NO_MERCY -> SplinterwoodQuesting.IRON_MACE.get();
+            case RINGING_BLOWS -> Items.BELL;
+            case FINISHER -> Items.NETHERITE_AXE;
+            case RAGE -> Items.BLAZE_POWDER;
+            case HAGGLER -> Items.EMERALD;
+            case CROWD_FAVORITE -> Items.EXPERIENCE_BOTTLE;
+            case SPOILS -> Items.CHEST;
+            case WAR_CRY -> Items.GOAT_HORN;
+            case LOYAL_BAND -> Items.BONE;
+            case LEAD_BY_EXAMPLE -> Items.GOLDEN_HELMET;
+            case CHAMPIONS_CALL -> Items.NETHER_STAR;
         });
     }
 
@@ -94,6 +124,8 @@ final class Ui {
             case STRENGTH -> Component.translatable(key, plus((StatEffects.weaponDamage(c, s) + StatEffects.anyDamage(c)) * 100), plus(StatEffects.anyDamage(c) * 100));
             case DEXTERITY -> Component.translatable(key, plus((StatEffects.weaponDamage(c, s) + StatEffects.anyDamage(c)) * 100), plus(StatEffects.attackSpeed(c) * 100));
             case LUCK -> Component.translatable(key, number(StatEffects.extraLoot(c) * 100) + "%");
+            case CHARISMA -> StatEffects.discount(c) < 0 ? Component.translatable(key + ".worse", number(-StatEffects.discount(c) * 100) + "%") : Component.translatable(key, number(StatEffects.discount(c) * 100) + "%");
+            case ALCHEMY -> StatEffects.lasting(c) < 0 ? Component.translatable(key + ".worse", number(-StatEffects.lasting(c) * 100) + "%") : Component.translatable(key, number(StatEffects.lasting(c) * 100) + "%");
             default -> null; // nothing yet
         };
     }

@@ -26,11 +26,13 @@ public final class Stamina {
         return s;
     }
 
-    public static boolean has(ServerPlayer p, float cost) { return state(p).value >= cost; }
+    public static boolean has(ServerPlayer p, float cost) { return state(p).value >= Perks.stamina(CharacterData.of(p), Perks.raging(p), cost); }
+    public static void give(ServerPlayer p, float amount) { State s = state(p); s.value = Math.min(s.value + amount, StatEffects.maxStamina(CharacterData.of(p))); }
 
     /** false (and nothing used) if there isn't enough */
     public static boolean use(ServerPlayer p, float cost) {
         State s = state(p);
+        cost = Perks.stamina(CharacterData.of(p), Perks.raging(p), cost);
         if (s.value < cost) return false;
         s.value -= cost;
         s.rest = REST;

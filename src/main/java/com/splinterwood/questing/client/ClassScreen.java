@@ -73,14 +73,15 @@ final class ClassScreen extends Screen {
             if (mouseX >= sx && mouseX < sx + col && mouseY >= sy && mouseY < sy + 11) hovered = s;
             if (s.body()) a += 11; else b += 11;
         }
-        // starting gear, in the space under the attack stats
-        int gx = left + col + 10;
-        for (Item i : picked.gear()) {
-            Ui.inset(g, gx, b + 3, 18, 18);
-            g.renderItem(new ItemStack(i), gx + 1, b + 4);
-            gx += 20;
+        // starting gear, under the class cards
+        int across = (list - 8) / 20, gy = y + 26 + CARDS * 26;
+        g.drawString(font, text("choose.gear"), x + 8, gy, Ui.MUTED, false);
+        List<Item> gear = picked.gear();
+        for (int i = 0; i < gear.size(); i++) {
+            int gx = x + 8 + i % across * 20, at = gy + 11 + i / across * 20;
+            Ui.inset(g, gx, at, 18, 18);
+            g.renderItem(new ItemStack(gear.get(i)), gx + 1, at + 1);
         }
-        if (gx + 3 + font.width(text("choose.gear")) <= left + wide) g.drawString(font, text("choose.gear"), gx + 3, b + 8, Ui.MUTED, false);
 
         int note = y + h - 26;
         for (FormattedCharSequence line : font.split(text("choose.keep"), w - Math.min(130, w - list - 24) - 26)) {

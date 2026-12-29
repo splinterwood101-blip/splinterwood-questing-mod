@@ -5,11 +5,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/** the stamina bar above your food, and a short note when you earn class XP */
+/** the stamina bar above your food, the skills in the corner, and a short note when you earn class XP */
 final class Hud {
     static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || mc.player.isSpectator() || !ClientCharacter.get().chosen()) return;
+        Skills.render(g);
         int x = g.guiWidth() / 2 + 10, y = g.guiHeight() - mc.gui.rightHeight + 2;
         mc.gui.rightHeight += 8;
         // glides between the server's updates

@@ -1,5 +1,6 @@
 package com.splinterwood.questing.client;
 
+import com.splinterwood.questing.character.Perk;
 import com.splinterwood.questing.character.Stamina;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
@@ -31,7 +32,7 @@ final class FighterInput {
 
     private static int combo = 2;
     private static WeaponKind kind = WeaponKind.SWORD;
-    private static long ready, wanted = -1000, step = -1000, lastBash = -1000;
+    private static long ready, wanted = -1000, step = -1000, lastBash = -1000, lastRoll = -1000;
     static final boolean BETTER_COMBAT = ModList.get().isLoaded("bettercombat");
 
     static void beforeTick() {
@@ -41,6 +42,7 @@ final class FighterInput {
         long now = MoveTime.ticks();
         if (now == step) stepForward(p);
         if (mc.screen != null) return;
+        Skills.tick(p);
         if (!ShieldCombat.blocking(p)) {
             if (now <= wanted && now >= ready && canSwing(p)) swing(p);
             return;
@@ -93,6 +95,20 @@ final class FighterInput {
         p.resetAttackStrengthTicker();
         FighterAnims.play(p, move);
         PacketDistributor.sendToServer(new Packets.Start(move.ordinal()));
+    }
+
+    /** a quick roll the way you're walking (or backwards). For a moment, blows go right past you. */
+    static void roll(LocalPlayer p, float cost) {
+        long now = MoveTime.ticks();
+        if (now - lastRoll < Roll.LENGTH + 1 || !p.onGround() || p.isPassenger() || p.isInWater() || p.isSleeping() || !ClientCharacter.enough(cost)) return;
+        lastRoll = now;
+        if (p.isUsingItem()) Minecraft.getInstance().gameMode.releaseUsingItem(p);
+        Vec3 way = Skills.rollWay(p);
+        p.setDeltaMovement(way.x * 1.15, p.getDeltaMovement().y, way.z * 1.15);
+        ready = Math.max(ready, now + Roll.LENGTH); // it cuts a swing short, and you can't swing while rolling
+        wanted = step = -1000;
+        FighterAnims.play(p, Moves.DODGE_ROLL);
+        PacketDistributor.sendToServer(new Packets.UseSkill(Perk.DODGE_ROLL.ordinal()));
     }
 
     /** the monster nearest to where you look (or whatever you're aiming at) */

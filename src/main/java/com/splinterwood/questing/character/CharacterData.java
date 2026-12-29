@@ -23,17 +23,21 @@ public final class CharacterData {
     public static final class Progress {
         public int level = 1, xp, points, perks;
         public final Map<Stat, Integer> spent = new EnumMap<>(Stat.class);
+        /** perks and their ranks; `perks` is the points not used yet */
+        public final Map<Perk, Integer> taken = new EnumMap<>(Perk.class);
 
         static final Codec<Progress> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("level").forGetter(p -> p.level),
                 Codec.INT.fieldOf("xp").forGetter(p -> p.xp),
                 Codec.INT.fieldOf("points").forGetter(p -> p.points),
                 Codec.INT.fieldOf("perks").forGetter(p -> p.perks),
-                Codec.unboundedMap(Stat.CODEC, Codec.INT).fieldOf("spent").forGetter(p -> p.spent)
-        ).apply(i, (level, xp, points, perks, spent) -> {
+                Codec.unboundedMap(Stat.CODEC, Codec.INT).fieldOf("spent").forGetter(p -> p.spent),
+                Codec.unboundedMap(Perk.CODEC, Codec.INT).optionalFieldOf("taken", Map.of()).forGetter(p -> p.taken)
+        ).apply(i, (level, xp, points, perks, spent, taken) -> {
             Progress p = new Progress();
             p.level = level; p.xp = xp; p.points = points; p.perks = perks;
             p.spent.putAll(spent);
+            p.taken.putAll(taken);
             return p;
         }));
 
@@ -73,6 +77,12 @@ public final class CharacterData {
 
     public boolean chosen() { return origin != null && current != null; }
     public Progress progress() { return classes.computeIfAbsent(current, c -> new Progress()); }
+
+    /** a class's perks only work while you're playing it */
+    public boolean has(Perk k) { return rank(k) > 0; }
+    public int rank(Perk k) { return chosen() && current == k.tree.playerClass ? progress().taken.getOrDefault(k, 0) : 0; }
+    /** the perk's number at your rank (see Perk); 0 if you don't have it */
+    public int perk(Perk k) { return k.value(rank(k)); }
 
     /** starting stats plus the points spent in the class being played */
     public int stat(Stat s) {

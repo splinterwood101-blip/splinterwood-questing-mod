@@ -23,7 +23,7 @@ public enum Moves {
     MACE_COMBO_1(6, 6.0, 3, 0.45, 0.9F, 0.30, 4.6F, 7.4F),
     MACE_COMBO_2(6, 5.6, 3, 0.25, 0.9F, 0.24, 3.8F, 7.4F),
     MACE_COMBO_3(9, 9.0, 4, 0.60, 1.25F, 0.40, 7.0F, 9.6F),
-    TRIDENT_THROW;
+    TRIDENT_THROW, DODGE_ROLL;
 
     public final int hit, pause;
     public final double contact, width, step;

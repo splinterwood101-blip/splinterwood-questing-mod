@@ -1,6 +1,7 @@
 package com.splinterwood.questing.client;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.character.Perk;
 import com.splinterwood.questing.combat.Moves;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -73,12 +74,12 @@ public final class GamePictures {
             mc.player.connection.sendCommand("time set noon");
         }
         if (ticks == 119) { mc.options.hideGui = false; mc.gui.getChat().clearMessages(true); mc.player.connection.sendCommand("tick rate 2"); }
+        if (perks >= 0) { perkTest(mc, perks++); return; }
         if (ticks < 135) return;
         if (shot < 0 || age > 13) {
             shot++;
             if (shot >= SHOTS.size()) {
-                System.out.println("PICTURES_DONE");
-                mc.stop();
+                perks = 0;
                 return;
             }
             age = SHOTS.get(shot).move == Moves.TRIDENT_THROW ? -14 : -8;
@@ -115,6 +116,95 @@ public final class GamePictures {
         if (age == 13) System.out.printf("TEST end %s %s moved %.2f%n", s.name, s.move, mc.player.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, mc.player.getY(), 0.5)));
         name = String.format("%s_%s_%02d", s.name, s.move.animation(), age);
         part = age >= 0 ? 0 : 3;
+    }
+
+    private static int perks = -1;
+    private static net.minecraft.world.entity.LivingEntity husk, wolf;
+    private static void server(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> what) {
+        var sv = Minecraft.getInstance().getSingleplayerServer();
+        sv.execute(() -> { try { what.accept(sv.getPlayerList().getPlayers().getFirst()); } catch (Throwable t) { System.out.println("TEST FAILED " + t); t.printStackTrace(); } });
+    }
+    private static void say(String s) { System.out.println("TEST perk " + s); }
+    private static java.util.List<Integer> ranks(Object... pairs) {
+        Integer[] a = new Integer[Perk.values().length];
+        java.util.Arrays.fill(a, 0);
+        for (int i = 0; i < pairs.length; i += 2) a[((Perk) pairs[i]).ordinal()] = (Integer) pairs[i + 1];
+        return java.util.List.of(a);
+    }
+    private static void press(Perk k) { net.minecraft.client.KeyMapping.click(Skills.KEYS.get(k).getKey()); }
+    private static net.minecraft.world.entity.Mob spawn(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type, double x, double z, boolean ai) {
+        var m = type.create(p.serverLevel());
+        m.setNoAi(!ai);
+        m.moveTo(p.getX() + x, p.getY(), p.getZ() + z, 180, 0);
+        p.serverLevel().addFreshEntity(m);
+        return m;
+    }
+
+    private static void perkTest(Minecraft mc, int t) {
+        switch (t) {
+            case 0 -> { mc.options.keyUse.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.player.connection.sendCommand("tick rate 20"); mc.player.connection.sendCommand("gamemode survival"); mc.player.connection.sendCommand("splinterwood xp 900000");
+                mc.player.connection.sendCommand("kill @e[type=!player]");
+                server(p -> { ENEMIES.clear(); p.connection.teleport(0.5, p.getY(), 0.5, 0, 0); p.setItemInHand(InteractionHand.MAIN_HAND, Items.IRON_SWORD.getDefaultInstance()); p.setItemInHand(InteractionHand.OFF_HAND, SplinterwoodQuesting.SHORT_SHIELD.get().getDefaultInstance()); }); }
+            case 10 -> { mc.gui.getChat().clearMessages(true); state("level 50"); mc.setScreen(new CharacterScreen()); }
+            case 14 -> { picture("perk_0_sheet"); mc.setScreen(new PerkScreen()); }
+            case 18 -> { picture("perk_1_empty");
+                var s = (PerkScreen) mc.screen;
+                say("big perk too early " + s.change(Perk.NOT_TODAY, 1) + ", row two too early " + s.change(Perk.BREATHER, 1));
+                for (int i = 0; i < 6; i++) say("tough " + s.change(Perk.TOUGH, 1));
+                s.change(Perk.DODGE_ROLL, 1); s.change(Perk.DEEP_BREATHS, 1);
+                say("take back one still needed " + s.change(Perk.TOUGH, -1) + " then " + s.change(Perk.TOUGH, -1)); }
+            case 22 -> picture("perk_2_adding");
+            case 24 -> press("Confirm");
+            case 32 -> { say("confirmed " + ClientCharacter.get().progress().taken + " left " + ClientCharacter.get().progress().perks + " max health " + mc.player.getMaxHealth()); mc.setScreen(null); mc.player.connection.sendCommand("splinterwood perks"); }
+            case 38 -> { say("given back " + ClientCharacter.get().progress().taken + " left " + ClientCharacter.get().progress().perks);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.TakePerks(ranks(Perk.RAGE, 1))); }
+            case 42 -> { say("cheating refused " + ClientCharacter.get().progress().taken);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.TakePerks(ranks(
+                    Perk.TOUGH, 5, Perk.DEEP_BREATHS, 4, Perk.DODGE_ROLL, 2, Perk.BREATHER, 4, Perk.STEADY_SHIELD, 3, Perk.SECOND_WIND, 4, Perk.NOT_TODAY, 1,
+                    Perk.RIPOSTE, 4, Perk.FLOW, 3, Perk.BLOODLUST, 5, Perk.NO_MERCY, 4, Perk.RINGING_BLOWS, 3, Perk.FINISHER, 1, Perk.RAGE, 1))); }
+            case 48 -> { say("two trees, left " + ClientCharacter.get().progress().perks + " max health " + mc.player.getMaxHealth()); mc.setScreen(new PerkScreen()); }
+            case 52 -> { picture("perk_3_full"); mc.setScreen(null); server(p -> p.setHealth(p.getMaxHealth())); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }
+            case 60 -> { mc.options.keyLeft.setDown(true); }
+            case 62 -> { say("before roll x " + mc.player.getX() + " stamina " + ClientCharacter.stamina); press(Perk.DODGE_ROLL); }
+            case 64 -> { mc.options.keyLeft.setDown(false); server(p -> { float h = p.getHealth(); var m = spawn(p, net.minecraft.world.entity.EntityType.HUSK, 1, 0, false); husk = m;
+                p.hurt(p.damageSources().mobAttack(m), 6); say("hit during roll: lost " + (h - p.getHealth())); }); }
+            case 80 -> { say("after roll x " + mc.player.getX() + " stamina " + ClientCharacter.stamina); server(p -> { float h = p.getHealth(); p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 6); say("same hit standing: lost " + (h - p.getHealth())); }); mc.options.setCameraType(CameraType.FIRST_PERSON); }
+            case 86 -> press(Perk.DODGE_ROLL);
+            case 90 -> picture("perk_4_roll_first");
+            case 100 -> server(p -> { p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 26); say("in danger, health " + p.getHealth()); });
+            case 205 -> server(p -> { say("second wind, health " + p.getHealth()); p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 500); say("killing blow, health " + p.getHealth() + " alive " + p.isAlive()); });
+            case 208 -> picture("perk_5_not_today");
+            case 212 -> server(p -> { p.setHealth(p.getMaxHealth()); husk.discard(); p.connection.teleport(0.5, p.getY(), 0.5, 0, 0); husk = spawn(p, net.minecraft.world.entity.EntityType.HUSK, 0, 2.2, false); husk.setHealth(20); husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200); husk.setHealth(200); say("plain hit next"); });
+            case 216 -> { FighterInput.next(Moves.SWORD_COMBO_1); FighterInput.swing(mc.player); }
+            case 236 -> { say("stamina " + ClientCharacter.stamina + ", rage and hit next (1.3 + bloodlust)"); press(Perk.RAGE); }
+            case 240 -> { FighterInput.next(Moves.SWORD_COMBO_3); FighterInput.swing(mc.player); picture("perk_6_rage"); }
+            case 262 -> { say("staggered hit next"); server(p -> { husk.addEffect(new net.minecraft.world.effect.MobEffectInstance(SplinterwoodQuesting.STAGGERED, 60)); com.splinterwood.questing.character.Perks.blocked(p, true); }); }
+            case 264 -> { FighterInput.next(Moves.SWORD_COMBO_2); FighterInput.swing(mc.player); }
+            case 285 -> { mc.player.connection.sendCommand("splinterwood perks"); }
+            case 290 -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.TakePerks(ranks(
+                    Perk.HAGGLER, 4, Perk.CROWD_FAVORITE, 4, Perk.SPOILS, 4, Perk.WAR_CRY, 3, Perk.LOYAL_BAND, 4, Perk.LEAD_BY_EXAMPLE, 3, Perk.CHAMPIONS_CALL, 1)));
+            case 300 -> { say("champion " + ClientCharacter.get().progress().taken); server(p -> { husk.discard();
+                var w = (net.minecraft.world.entity.animal.Wolf) spawn(p, net.minecraft.world.entity.EntityType.WOLF, 1.5, 2.5, false); w.tame(p); w.setHealth(10); wolf = w;
+                husk = spawn(p, net.minecraft.world.entity.EntityType.HUSK, -1.5, 3, true);
+                husk.hurt(p.damageSources().mobAttack(w), 4); }); }
+            case 302 -> press(Perk.WAR_CRY);
+            case 304 -> server(p -> say("cried, husk at " + husk.distanceTo(p) + " target " + ((net.minecraft.world.entity.Mob) husk).getTarget()));
+            case 306 -> { press(Perk.CHAMPIONS_CALL); server(p -> say("wolf health " + wolf.getHealth())); }
+            case 340 -> picture("perk_7_call");
+            case 370 -> server(p -> { say("called, wolf health " + wolf.getHealth() + "/" + wolf.getMaxHealth() + ", scared husk at " + husk.distanceTo(p) + " target " + ((net.minecraft.world.entity.Mob) husk).getTarget());
+                husk.invulnerableTime = 0; husk.hurt(p.damageSources().mobAttack(wolf), 4); wolf.invulnerableTime = 0; wolf.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 500); say("killing blow on wolf, health " + wolf.getHealth() + " alive " + wolf.isAlive()); });
+            case 376 -> server(p -> { husk.setHealth(1); wolf.setHealth(2); husk.invulnerableTime = 0; husk.hurt(p.damageSources().playerAttack(p), 5); say("you killed it, wolf health " + wolf.getHealth()); });
+            case 385 -> server(p -> { var h = spawn(p, net.minecraft.world.entity.EntityType.HUSK, 3, 0, false); h.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 200), p); say("200 ticks of slowness from alchemy 3: " + h.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN).getDuration()); h.discard();
+                var trader = (net.minecraft.world.entity.npc.WanderingTrader) spawn(p, net.minecraft.world.entity.EntityType.WANDERING_TRADER, 0, 2, false);
+                var o = trader.getOffers().getFirst(); trader.getOffers().set(0, new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 20), new net.minecraft.world.item.ItemStack(Items.DIAMOND), 5, 1, 0));
+                p.interactOn(trader, InteractionHand.MAIN_HAND); say("20 emeralds with haggler, charisma 4: " + trader.getOffers().getFirst().getCostA()); });
+            case 392 -> { picture("perk_8_trade"); mc.player.closeContainer(); }
+            case 750 -> server(p -> { wolf.invulnerableTime = 0; wolf.hurt(p.damageSources().genericKill(), 500); say("call over, wolf alive " + wolf.isAlive()); });
+            case 756 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
+            default -> {}
+        }
+        if (t >= 62 && t <= 73) picture(String.format("roll_%02d", t - 62));
     }
 
     private static void picture(String name) { Screenshot.grab(Minecraft.getInstance().gameDirectory, name + ".png", Minecraft.getInstance().getMainRenderTarget(), c -> {}); }

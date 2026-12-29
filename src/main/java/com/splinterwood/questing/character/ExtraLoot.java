@@ -35,7 +35,10 @@ public final class ExtraLoot extends LootModifier {
             // not when the ore block itself drops: it could be placed and mined again forever
             if (ore == null || !ore.is(Tags.Blocks.ORES) || loot.stream().anyMatch(s -> s.is(ore.getBlock().asItem()))) return loot;
         } else if (!table.startsWith("chests/")) return loot;
-        if (loot.isEmpty() || !(who instanceof ServerPlayer p) || context.getRandom().nextDouble() >= StatEffects.extraLoot(CharacterData.of(p))) return loot;
+        if (loot.isEmpty() || !(who instanceof ServerPlayer p)) return loot;
+        CharacterData c = CharacterData.of(p);
+        double chance = StatEffects.extraLoot(c) + (table.startsWith("entities/") ? c.perk(Perk.SPOILS) / 100.0 : 0);
+        if (context.getRandom().nextDouble() >= chance) return loot;
         loot.add(loot.get(context.getRandom().nextInt(loot.size())).copyWithCount(1));
         return loot;
     }

@@ -3,6 +3,8 @@ package com.splinterwood.questing.net;
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.character.CharacterData;
 import com.splinterwood.questing.character.Characters;
+import com.splinterwood.questing.character.Perk;
+import com.splinterwood.questing.character.Perks;
 import com.splinterwood.questing.character.PlayerClass;
 import com.splinterwood.questing.client.ClientPackets;
 import com.splinterwood.questing.combat.Moves;
@@ -76,8 +78,32 @@ public final class Packets {
         @Override public Type<Spend> type() { return TYPE; }
     }
 
+    /** client to server: ranks to add, one number per perk */
+    public record TakePerks(List<Integer> ranks) implements CustomPacketPayload {
+        public static final Type<TakePerks> TYPE = new Type<>(SplinterwoodQuesting.id("take_perks"));
+        public static final StreamCodec<ByteBuf, TakePerks> CODEC = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(256)).map(TakePerks::new, TakePerks::ranks);
+        @Override public Type<TakePerks> type() { return TYPE; }
+    }
+
+    /** client to server: I pressed this perk's key */
+    public record UseSkill(int perk) implements CustomPacketPayload {
+        public static final Type<UseSkill> TYPE = new Type<>(SplinterwoodQuesting.id("use_skill"));
+        public static final StreamCodec<ByteBuf, UseSkill> CODEC = ByteBufCodecs.VAR_INT.map(UseSkill::new, UseSkill::perk);
+        @Override public Type<UseSkill> type() { return TYPE; }
+    }
+
+    /** server to client: this perk works for so many more ticks, and can be used again after so many */
+    public record SkillNow(int perk, int active, int rest) implements CustomPacketPayload {
+        public static final Type<SkillNow> TYPE = new Type<>(SplinterwoodQuesting.id("skill"));
+        public static final StreamCodec<ByteBuf, SkillNow> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, SkillNow::perk, ByteBufCodecs.VAR_INT, SkillNow::active, ByteBufCodecs.VAR_INT, SkillNow::rest, SkillNow::new);
+        @Override public Type<SkillNow> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("3");
+        var r = e.registrar("4");
+        r.playToClient(SkillNow.TYPE, SkillNow.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.skill(p)));
+        r.playToServer(TakePerks.TYPE, TakePerks.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Perks.take(s, p.ranks()); }));
+        r.playToServer(UseSkill.TYPE, UseSkill.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Perks.use(s, Perk.byId(p.perk())); }));
         r.playToClient(Sync.TYPE, Sync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.character(p)));
         r.playToClient(StaminaNow.TYPE, StaminaNow.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.stamina(p)));
         r.playToClient(XpGained.TYPE, XpGained.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.xp(p)));
@@ -112,6 +138,8 @@ public final class Packets {
     }
     public static void stamina(ServerPlayer p, float value, float max) { PacketDistributor.sendToPlayer(p, new StaminaNow(value, max)); }
     public static void xp(ServerPlayer p, int amount) { PacketDistributor.sendToPlayer(p, new XpGained(amount)); }
+
+    public static void skill(ServerPlayer p, Perk k, int active, int wait) { PacketDistributor.sendToPlayer(p, new SkillNow(k.ordinal(), active, wait)); }
 
     private Packets() {}
 }

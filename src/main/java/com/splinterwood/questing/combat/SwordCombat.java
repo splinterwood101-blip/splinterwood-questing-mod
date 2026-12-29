@@ -1,6 +1,7 @@
 package com.splinterwood.questing.combat;
 
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.character.Perks;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -59,6 +60,9 @@ public final class SwordCombat {
         Packets.showOthers(p, move);
     }
 
+    /** the player did something else before it landed */
+    public static void cancel(ServerPlayer p) { SWINGS.remove(p); }
+
     @SubscribeEvent
     public static void onTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
@@ -100,11 +104,11 @@ public final class SwordCombat {
         landed = false;
         try {
             strike(p, main, 1);
-            if (slam && landed && main instanceof LivingEntity l) ShieldCombat.stagger(l, SLAM_STUN);
+            if (slam && landed && main instanceof LivingEntity l) ShieldCombat.stagger(p, l, SLAM_STUN);
             float others = OTHERS + (1 - OTHERS) * (float) p.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO);
             for (Entity e : swept) if (right(p, move)) {
                 strike(p, e, others);
-                if (slam && e instanceof LivingEntity l && l.isAlive()) ShieldCombat.stagger(l, SLAM_STUN);
+                if (slam && e instanceof LivingEntity l && l.isAlive()) ShieldCombat.stagger(p, l, SLAM_STUN);
             }
         } finally {
             hitting = null;
@@ -115,6 +119,7 @@ public final class SwordCombat {
             e.setDeltaMovement(e.getDeltaMovement().add(0, 0.42, 0));
             e.hurtMarked = true;
         }
+        if (landed && right(p, move) && move == WeaponKind.of(p.getMainHandItem()).combo.getLast()) Perks.comboDone(p);
         if (landed) Packets.hit(p, move.pause);
     }
 

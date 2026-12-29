@@ -87,7 +87,7 @@ public final class Characters {
         Packets.xp(p, amount);
         if (ups > 0) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.8F);
-            p.sendSystemMessage(Component.translatable("message.splinterwood_questing.level_up", d.current.label(), g.level, ups * CharacterData.POINTS_PER_LEVEL,
+            p.sendSystemMessage(Component.translatable("message.splinterwood_questing.level_up", d.current.label(), g.level, ups * CharacterData.POINTS_PER_LEVEL, ups * CharacterData.PERKS_PER_LEVEL,
                     Component.keybind("key.splinterwood_questing.character")));
         }
     }
@@ -102,11 +102,11 @@ public final class Characters {
     public static void onKill(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof Enemy) || !(e.getSource().getEntity() instanceof ServerPlayer p)) return;
         CharacterData d = CharacterData.of(p);
-        if (d.chosen() && StatEffects.weapon(p, e.getSource()).is(d.current.weapons)) giveXp(p, worth(e.getEntity()));
+        if (d.chosen() && StatEffects.weapon(p, e.getSource()).is(d.current.weapons)) giveXp(p, Math.round(worth(e.getEntity()) * (1 + d.perk(Perk.CROWD_FAVORITE) / 100F)));
     }
 
     /** put the stats to work and tell the player's own screen */
-    private static void refresh(ServerPlayer p) {
+    static void refresh(ServerPlayer p) {
         StatEffects.apply(p);
         Packets.sync(p, CharacterData.of(p));
     }
@@ -126,7 +126,7 @@ public final class Characters {
         if (!e.isEndConquered()) p.setHealth(p.getMaxHealth());
     }
 
-    /** for testing, with cheats on: /splinterwood xp 500, /splinterwood reset */
+    /** for testing, with cheats on: /splinterwood xp 500, /splinterwood perks (gives the points back), /splinterwood reset */
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("splinterwood").requires(s -> s.hasPermission(2))
@@ -134,6 +134,11 @@ public final class Characters {
                     giveXp(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "amount"));
                     return 1;
                 })))
+                .then(Commands.literal("perks").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    if (CharacterData.of(p).chosen()) Perks.giveBack(p);
+                    return 1;
+                }))
                 .then(Commands.literal("reset").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     CharacterData.reset(p);

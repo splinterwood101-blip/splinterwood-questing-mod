@@ -21,7 +21,7 @@ final class CharacterScreen extends Screen {
     private static final int ROW = 14;
     private final int[] adding = new int[Stat.values().length];
     private final Map<Stat, Button> pluses = new EnumMap<>(Stat.class);
-    private Button confirm, undo;
+    private Button confirm, undo, perks;
     private int x, y, w, h, side, left, col, stats;
     private Stat shown = Stat.STRENGTH;
 
@@ -49,6 +49,7 @@ final class CharacterScreen extends Screen {
             PacketDistributor.sendToServer(new Packets.Spend(Arrays.stream(adding).boxed().toList()));
             Arrays.fill(adding, 0);
         }));
+        perks = addRenderableWidget(new Ui.Plate(x + 14 + font.width(text("points", 200)), y + h - 24, w > 350 ? 84 : 64, 17, text("perks", 0), false, b -> minecraft.setScreen(new PerkScreen())));
         update();
     }
 
@@ -62,6 +63,7 @@ final class CharacterScreen extends Screen {
         if (confirm == null) return;
         boolean any = Arrays.stream(adding).anyMatch(n -> n > 0);
         confirm.active = undo.active = any;
+        perks.setMessage(text(w > 350 ? "perks" : "perks.short", ClientCharacter.get().progress().perks));
         pluses.forEach((s, b) -> b.active = unspent() > 0 && ClientCharacter.get().stat(s) + adding[s.ordinal()] < Stat.MAX);
         pluses.values().forEach(b -> b.visible = b.active || any);
     }
@@ -105,10 +107,10 @@ final class CharacterScreen extends Screen {
             g.drawString(font, v, sx + col - 15 - font.width(v), sy + 1, adding[s.ordinal()] > 0 ? Ui.GAIN : Ui.TEXT, false);
         }
 
-        // the stat under the mouse: what it's for (under the attack stats), and what it does for you right now
-        int line = stats + 5 * ROW + 3;
-        for (FormattedCharSequence part : font.split(shown.about(), col)) {
-            g.drawString(font, part, left + col + 10, line, Ui.MUTED, false);
+        // the stat under the mouse: what it's for, and what it does for you right now
+        int line = stats + 7 * ROW + 4;
+        for (FormattedCharSequence part : font.split(shown.about(), col * 2 + 10)) {
+            g.drawString(font, part, left, line, Ui.MUTED, false);
             line += 9;
         }
         Ui.inset(g, x + 8, y + h - 45, w - 16, 15);
@@ -120,19 +122,6 @@ final class CharacterScreen extends Screen {
         if (now == null || x + 13 + font.width(shown.label()) + 6 < ex) g.drawString(font, shown.label(), x + 13, y + h - 41, Ui.BRASS, false);
 
         g.drawString(font, text("points", unspent()), x + 8, y + h - 19, unspent() > 0 ? Ui.GAIN : Ui.MUTED, false);
-        Component perks = text("perks", p.perks);
-        perksX = x + 16 + font.width(text("points", 200));
-        g.drawString(font, perks, perksX, y + h - 19, Ui.MUTED, false);
-        perksWide = font.width(perks);
-    }
-
-    private int perksX, perksWide;
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        super.render(g, mouseX, mouseY, partial);
-        if (mouseX >= perksX && mouseX < perksX + perksWide && mouseY >= y + h - 22 && mouseY < y + h - 8)
-            g.renderTooltip(font, font.split(text("perks.about"), 170), mouseX, mouseY);
     }
 
     @Override
