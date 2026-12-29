@@ -194,7 +194,7 @@ public final class GamePictures {
             if (s.enemy == NONE) return;
             stand(p, s.enemy);
             if (s.name.equals("click")) stand(p, 40);
-            if (s.move == Moves.MACE_COMBO_3) stand(p, 75);
+            if (s.move == Moves.MACE_COMBO_3) { stand(p, 60); stand(p, 180); }
         });
     }
 

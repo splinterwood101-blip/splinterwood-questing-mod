@@ -88,7 +88,7 @@ public final class SwordCombat {
         Vec3 lands = p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(1.8));
         if (slam) thud(p, lands);
         List<Entity> swept = new ArrayList<>();
-        for (Entity e : near) if (e != main && (slam ? e.distanceToSqr(lands) < SLAM * SLAM : inSwing(eye, look, e, reach, move.width)) && fair(p, e, main)) swept.add(e);
+        for (Entity e : near) if (e != main && (slam ? e.getBoundingBox().distanceToSqr(lands) < SLAM * SLAM : inSwing(eye, look, e, reach, move.width)) && fair(p, e, main)) swept.add(e);
         if (main == null && !swept.isEmpty()) {
             main = swept.getFirst();
             for (Entity e : swept) if (aim(eye, look, e) > aim(eye, look, main)) main = e;
