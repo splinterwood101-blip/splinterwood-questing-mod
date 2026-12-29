@@ -172,7 +172,12 @@ public final class GamePictures {
             case 80 -> { say("after roll x " + mc.player.getX() + " stamina " + ClientCharacter.stamina); server(p -> { float h = p.getHealth(); p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 6); say("same hit standing: lost " + (h - p.getHealth())); }); mc.options.setCameraType(CameraType.FIRST_PERSON); }
             case 94 -> press(Perk.DODGE_ROLL);
             case 98 -> { picture("perk_4_roll_first"); say("first person roll, pitch " + mc.gameRenderer.getMainCamera().getXRot()); }
-            case 104 -> server(p -> { p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 26); say("in danger, health " + p.getHealth()); });
+            case 104 -> server(p -> { p.setHealth(12); com.splinterwood.questing.character.Stamina.use(p, 60); p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 8); say("in danger, health " + p.getHealth() + " of " + p.getMaxHealth()); });
+            case 108 -> say("second wind, stamina " + ClientCharacter.stamina);
+            case 150 -> { picture("perk_9_wind"); server(p -> say("second wind so far, health " + p.getHealth())); }
+            case 238 -> server(p -> { com.splinterwood.questing.character.Stamina.use(p, 50); say("steady shield blocks " + com.splinterwood.questing.character.Perks.blocks(p, 0.6F) + ", staggers " + com.splinterwood.questing.character.Perks.stagger(p, 30)); });
+            case 241 -> say("before the last combo hit, stamina " + ClientCharacter.stamina);
+            case 252 -> say("after it, stamina " + ClientCharacter.stamina);
             case 209 -> server(p -> { say("second wind, health " + p.getHealth()); p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack((net.minecraft.world.entity.Mob) husk), 500); say("killing blow, health " + p.getHealth() + " alive " + p.isAlive()); });
             case 211 -> picture("perk_5_not_today");
             case 212 -> server(p -> { p.setHealth(p.getMaxHealth()); husk.discard(); p.connection.teleport(0.5, p.getY(), 0.5, 0, 0); husk = spawn(p, net.minecraft.world.entity.EntityType.HUSK, 0, 2.2, false); husk.setHealth(20); husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200); husk.setHealth(200); say("plain hit next"); });
