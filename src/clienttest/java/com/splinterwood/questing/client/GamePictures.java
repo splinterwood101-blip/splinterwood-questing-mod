@@ -238,11 +238,11 @@ public final class GamePictures {
             case 831 -> { picture("purse_3_sheet"); mc.setScreen(null); server(p -> p.getInventory().setItem(5, coins(com.splinterwood.questing.money.Currency.Coin.AMBER, 2))); mc.player.connection.sendCommand("kill"); }
             case 840 -> { server(p -> say("fell at death spot " + coinsLying(p))); mc.player.respawn(); }
             case 850 -> say("after dying " + ClientCharacter.get().money);
-            case 852 -> server(p -> { p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), t -> true).forEach(net.minecraft.world.entity.Entity::discard);
+            case 852 -> server(p -> { p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), any -> true).forEach(net.minecraft.world.entity.Entity::discard);
                 p.connection.teleport(0.5, p.getY(), 0.5, 0, 35);
                 for (int i = 0; i < 20; i++) spawn(p, net.minecraft.world.entity.EntityType.HUSK, 6, 6, false).hurt(p.damageSources().playerAttack(p), 1000);
                 spawn(p, net.minecraft.world.entity.EntityType.COW, 6, 6, false).hurt(p.damageSources().playerAttack(p), 1000); });
-            case 856 -> server(p -> { say("20 husks and a cow dropped " + coinsLying(p)); p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), t -> true).forEach(net.minecraft.world.entity.Entity::discard); });
+            case 856 -> server(p -> { say("20 husks and a cow dropped " + coinsLying(p)); p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), any -> true).forEach(net.minecraft.world.entity.Entity::discard); });
             case 860 -> server(p -> { var level = p.serverLevel(); var at = p.blockPosition().offset(0, 0, 2); int n = 0;
                 for (var coin : com.splinterwood.questing.money.Currency.Coin.values()) {
                     var spot = at.offset(n % 2 == 0 ? 1 : -1, 0, n / 2); n++;
@@ -261,7 +261,7 @@ public final class GamePictures {
                 p.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); p.gameMode.useItemOn(p, level, net.minecraft.world.item.ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
                 say("empty hand: " + level.getBlockState(spot) + " purse +" + (com.splinterwood.questing.money.Purse.has(p, com.splinterwood.questing.money.Currency.EARTHEN_PLAINS) - had));
                 var silver = p.blockPosition().offset(-1, 0, 2); p.gameMode.destroyBlock(silver); say("broke silver: " + level.getBlockState(silver) + " lying " + coinsLying(p));
-                p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), t -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), any -> true).forEach(net.minecraft.world.entity.Entity::discard);
                 var gold = p.blockPosition().offset(1, 0, 3); level.setBlockAndUpdate(gold.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()); say("floor gone under gold: " + level.getBlockState(gold) + " lying " + coinsLying(p)); });
             case 880 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
             default -> {}
