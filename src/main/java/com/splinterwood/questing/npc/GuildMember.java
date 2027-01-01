@@ -38,12 +38,17 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -75,12 +80,32 @@ public class GuildMember extends PathfinderMob {
     public GuildMember(EntityType<? extends GuildMember> type, Level level) {
         super(type, level);
         setPersistenceRequired();
-        ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
         for (EquipmentSlot s : EquipmentSlot.values()) setDropChance(s, 0); // stealing comes later
     }
 
     public static AttributeSupplier.Builder attributes() {
         return createMobAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.ATTACK_DAMAGE, 1).add(Attributes.FOLLOW_RANGE, 20);
+    }
+
+    /** opens doors, and walks around furniture instead of over it */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        GroundPathNavigation walk = new GroundPathNavigation(this, level) {
+            @Override
+            protected PathFinder createPathFinder(int most) {
+                nodeEvaluator = new WalkNodeEvaluator() {
+                    @Override
+                    public PathType getPathType(PathfindingContext c, int x, int y, int z) {
+                        PathType type = super.getPathType(c, x, y, z);
+                        return type != PathType.BLOCKED && type != PathType.OPEN && Seats.furniture(c.getBlockState(new BlockPos(x, y - 1, z))) ? PathType.BLOCKED : type;
+                    }
+                };
+                nodeEvaluator.setCanPassDoors(true);
+                return new PathFinder(nodeEvaluator, most);
+            }
+        };
+        walk.setCanOpenDoors(true);
+        return walk;
     }
 
     @Override
@@ -166,6 +191,8 @@ public class GuildMember extends PathfinderMob {
             keepSeat();
             snack();
         }
+        LivingEntity enemy = getTarget();
+        if (enemy != null && (!enemy.isAlive() || enemy.isRemoved() || distanceToSqr(enemy) > 24 * 24)) setTarget(null); // it's over, put the weapons away
         fightReady(getTarget() != null);
     }
 

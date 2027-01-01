@@ -60,6 +60,9 @@ final class Seats {
         return d;
     }
 
+    /** things polite people don't climb on */
+    static boolean furniture(BlockState s) { return named(s, "table", "counter", "desk", "chair", "bench", "stool", "couch", "sofa", "drawer", "cupboard", "coin_pile"); }
+
     private static boolean table(BlockGetter level, BlockPos pos) { return named(level.getBlockState(pos), "table", "counter", "desk"); }
 
     private static boolean named(BlockState s, String... words) {

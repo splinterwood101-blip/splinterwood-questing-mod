@@ -100,14 +100,15 @@ public final class GuildPictures {
             case 500 -> server(p -> { members(p).forEach(m -> say("later " + about(m))); say("seated " + members(p).stream().filter(GuildMember::isSeated).count() + " of " + members(p).size()); });
             case 501 -> { mc.options.hideGui = true; look(20, 3.5, 12, 13, 1.5, 26); }
             case 520 -> { picture("g_1_tables"); look(7.5, 2.6, 23.5, 13, 1.5, 27); }
+            case 530 -> server(p -> say("before the fight, on furniture " + members(p).stream().filter(m -> !m.isSeated() && m.getY() > hall.getY() + 1.4).count()));
             case 540 -> { picture("g_2_close"); look(22, 3, 23, 31, 1.6, 26); }
             case 560 -> { picture("g_3_bar"); look(11.5, 2.5, 28.9, 11.5, 2, 34); }
             case 580, 760, 820, 880, 940 -> { int i = List.of(580, 760, 820, 880, 940).indexOf(t); if (i > 0) server(p -> hilda.play(Receptionist.Act.values()[i])); else picture("g_4_hilda"); }
             case 770, 774, 830, 836, 890, 896, 950, 956 -> picture("h_" + t);
-            case 600, 640, 680, 720 -> { int i = (t - 600) / 40; server(p -> { var m = members(p).stream().filter(GuildMember::isSeated).skip(i * 2L).findFirst().orElse(members(p).getFirst());
-                var f = m.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, m.getYRot() + 35).scale(2.6)); var to = m.position().add(0, 1.2, 0).subtract(f.add(0, 2.1, 0));
+            case 600, 640, 680, 720 -> { int i = (t - 600) / 40; server(p -> { var want = i % 2 == 0 ? GuildMember.Doing.EATING : GuildMember.Doing.DRINKING; var m = members(p).stream().filter(x -> x.doing() == want).findFirst().orElse(members(p).stream().filter(x -> x.doing() != GuildMember.Doing.NOTHING).findFirst().orElse(members(p).get(i))); say("close up " + about(m));
+                var f = m.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, m.getYRot() + 35).scale(1.9)); var to = m.position().add(0, 1.2, 0).subtract(f.add(0, 2.1, 0));
                 p.connection.teleport(f.x, f.y + 2.1 - 1.62, f.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)))); }); }
-            case 612, 652, 692, 732 -> picture("m_" + t);
+            case 606, 612, 646, 652, 686, 692, 726, 732 -> picture("m_" + t);
             case 745 -> look(11.5, 2.5, 31, 11.5, 2, 34.5);
             case 990 -> server(p -> { // leave and come back
                 one = members(p).stream().filter(GuildMember::isSeated).findFirst().get(); say("before saving " + about(one));
@@ -118,7 +119,7 @@ public final class GuildPictures {
                 p.connection.teleport(one.getX() + 4, one.getY() + 2, one.getZ() - 4, 45, 30); });
             case 1018 -> picture("g_5_fight");
             case 1100 -> server(p -> { say("husk alive " + husk.isAlive()); husk.discard(); });
-            case 1500 -> server(p -> { members(p).forEach(m -> say("calm " + about(m)));
+            case 1500 -> server(p -> { members(p).forEach(m -> say("calm " + about(m))); say("calm: seated " + members(p).stream().filter(GuildMember::isSeated).count() + ", still armed " + members(p).stream().filter(m -> m.bag.getItem(1).isEmpty()).count() + ", on furniture " + members(p).stream().filter(m -> !m.isSeated() && m.getY() > hall.getY() + 1.4).count());
                 p.setGameMode(GameType.CREATIVE); p.interactOn(one, InteractionHand.MAIN_HAND); p.interactOn(hilda, InteractionHand.MAIN_HAND); say("Hilda does " + hilda.act()); float h = hilda.getHealth(); hilda.hurt(p.damageSources().mobAttack(one), 5); say("Hilda hurt by a mob: " + (h - hilda.getHealth())); });
             case 1502 -> mc.options.hideGui = false;
             case 1506 -> { picture("g_6_chat"); mc.options.hideGui = true; server(p -> p.setGameMode(GameType.SPECTATOR)); look(62, 26, -14, 18, 9, 20); }
