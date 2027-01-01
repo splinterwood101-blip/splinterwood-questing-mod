@@ -35,7 +35,7 @@ jobs:
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nsoundCategory_master:0.0\nguiScale:2\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\n' > run/options.txt
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 > /dev/null
           python3 .github/get_mods.py || true
-          (SPLINTERWOOD_PICTURES=guild LIBGL_ALWAYS_SOFTWARE=1 timeout 1700 xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient --console=plain > client.log 2>&1) || true
+          (SPLINTERWOOD_PICTURES=guild LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient --console=plain > client.log 2>&1) || true
           grep -q PICTURES_DONE client.log
       - name: Save pictures and logs to the test-pictures branch
         if: always()
