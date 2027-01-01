@@ -21,7 +21,7 @@ final class HiredGoals {
 
         private boolean ready(double far) {
             ServerPlayer p = who.boss();
-            return who.job() == GuildMember.Job.FOLLOW && p != null && !p.isSpectator() && who.getTarget() == null && who.doing() == GuildMember.Doing.NOTHING && who.distanceToSqr(p) > far * far;
+            return who.job() == GuildMember.Job.FOLLOW && p != null && p.level() == who.level() && !p.isSpectator() && who.getTarget() == null && who.doing() == GuildMember.Doing.NOTHING && who.distanceToSqr(p) > far * far;
         }
         @Override public boolean canUse() { return ready(5); }
         @Override public boolean canContinueToUse() { return ready(2.8); }
@@ -30,6 +30,7 @@ final class HiredGoals {
         @Override
         public void tick() {
             ServerPlayer p = who.boss();
+            if (p == null || p.level() != who.level()) return; // just left the game or went through a portal
             who.getLookControl().setLookAt(p, 10, who.getMaxHeadXRot());
             if (--again > 0) return;
             again = adjustedTickDelay(8);
@@ -49,6 +50,7 @@ final class HiredGoals {
         @Override public void stop() { who.getNavigation().stop(); }
         @Override
         public void tick() {
+            if (who.job() != GuildMember.Job.HOME) return; // just got there
             if (who.nearHome()) { who.atHome(); return; }
             if (walked++ % 20 == 0) who.walkHome();
             if (walked > WALK || walked > 10 && who.getNavigation().isDone()) who.arriveHome();
@@ -65,7 +67,7 @@ final class HiredGoals {
         @Override
         public boolean canUse() {
             ServerPlayer p = who.boss();
-            if (p == null || who.job() != GuildMember.Job.FOLLOW && who.job() != GuildMember.Job.WAIT || who.distanceToSqr(p) > 20 * 20) return false;
+            if (p == null || p.level() != who.level() || who.job() != GuildMember.Job.FOLLOW && who.job() != GuildMember.Job.WAIT || who.distanceToSqr(p) > 20 * 20) return false;
             enemy = null;
             if (p.tickCount - p.getLastHurtByMobTimestamp() < RECENT && fair(p.getLastHurtByMob())) enemy = p.getLastHurtByMob();
             else if (p.tickCount - p.getLastHurtMobTimestamp() < RECENT && fair(p.getLastHurtMob())) enemy = p.getLastHurtMob();
