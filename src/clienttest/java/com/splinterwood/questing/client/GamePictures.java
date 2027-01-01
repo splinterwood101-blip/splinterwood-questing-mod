@@ -250,8 +250,10 @@ public final class GamePictures {
                     var r = p.gameMode.useItemOn(p, level, s, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot), net.minecraft.core.Direction.UP, spot.below(), false));
                     say("pile " + level.getBlockState(spot) + " kept " + p.getMainHandItem() + " " + r); }
                 p.setShiftKeyDown(false); p.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); });
+            case 862 -> mc.player.connection.sendCommand("kill @e[type=!player]");
             case 866 -> { mc.options.setCameraType(CameraType.FIRST_PERSON); }
-            case 872 -> picture("piles");
+            case 868 -> { mc.gui.getChat().clearMessages(true); mc.options.hideGui = true; }
+            case 872 -> { picture("piles"); mc.options.hideGui = false; }
             case 874 -> server(p -> { var level = p.serverLevel(); var spot = p.blockPosition().offset(1, 0, 2); var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot), net.minecraft.core.Direction.UP, spot, false);
                 level.setBlockAndUpdate(spot, level.getBlockState(spot).setValue(com.splinterwood.questing.money.CoinPileBlock.COINS, 50));
                 var s = coins(com.splinterwood.questing.money.Currency.Coin.COPPER, 20); p.setItemInHand(InteractionHand.MAIN_HAND, s); p.gameMode.useItemOn(p, level, s, InteractionHand.MAIN_HAND, hit);
