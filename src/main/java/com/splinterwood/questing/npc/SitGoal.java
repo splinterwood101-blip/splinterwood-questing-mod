@@ -59,7 +59,7 @@ final class SitGoal extends Goal {
 
     @Override
     public void tick() {
-        if (who.isSeated()) return;
+        if (who.isSeated() || who.seat == null) return; // hired a moment ago: the chair is already given up
         walking++;
         double x = who.seat.top().x - who.getX(), z = who.seat.top().z - who.getZ();
         if (x * x + z * z < 1.7 * 1.7 && Math.abs(who.seat.top().y - who.getY()) < 1.3) who.sit();

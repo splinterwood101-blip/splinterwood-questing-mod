@@ -3,6 +3,7 @@ package com.splinterwood.questing.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.npc.GuildMember;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -44,6 +45,8 @@ final class GuildMemberRenderer extends MobRenderer<GuildMember, GuildMemberRend
         return out;
     }
 
+    /** the hiring screen writes the name itself */
+    @Override protected boolean shouldShowName(GuildMember m) { return !(Minecraft.getInstance().screen instanceof MemberScreen) && super.shouldShowName(m); }
     @Override public ResourceLocation getTextureLocation(GuildMember m) { return BODY[m.isFemale() ? 1 : 0]; }
     @Override protected void scale(GuildMember m, PoseStack pose, float partial) { pose.scale(0.9375F, 0.9375F, 0.9375F); } // the size of a player
 
