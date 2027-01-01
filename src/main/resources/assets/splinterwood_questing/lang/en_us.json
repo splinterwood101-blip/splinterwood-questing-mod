@@ -227,7 +227,7 @@
   "gui.splinterwood_questing.jobs.none_taken": "You haven't taken any jobs.",
   "gui.splinterwood_questing.jobs.none_left": "Nothing left today. Come back tomorrow!",
   "gui.splinterwood_questing.jobs.find_more": "New jobs go up on the board every morning.",
-  "gui.splinterwood_questing.jobs.yours": "You have %s of %s jobs. Turn them in to Hilda at the front desk.",
+  "gui.splinterwood_questing.jobs.yours": "Jobs taken: %s of %s. Turn them in to Hilda.",
   "gui.splinterwood_questing.jobs.see_hilda": "Done! See Hilda",
   "gui.splinterwood_questing.jobs.glowing": "Find %s, they're glowing",
   "message.splinterwood_questing.job_done": "Job done! Go see Hilda.",
