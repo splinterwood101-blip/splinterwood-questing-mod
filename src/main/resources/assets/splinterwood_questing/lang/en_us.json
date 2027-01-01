@@ -173,5 +173,20 @@
   "block.splinterwood_questing.earthen_plains_gold_coin_pile": "Pile of Gold Coins",
   "block.splinterwood_questing.earthen_plains_amber_coin_pile": "Pile of Amber Coins",
   "coin.splinterwood_questing.pile": "Sneak and use it on a block to make a pile",
-  "message.splinterwood_questing.dropped_coins": "You dropped %s%% of your coins where you died."
+  "message.splinterwood_questing.dropped_coins": "You dropped %s%% of your coins where you died.",
+  "entity.splinterwood_questing.guild_member": "Guild Member",
+  "entity.splinterwood_questing.receptionist": "Guild Receptionist",
+  "item.splinterwood_questing.guild_member_spawn_egg": "Guild Member Spawn Egg",
+  "item.splinterwood_questing.receptionist_spawn_egg": "Hilda Spawn Egg",
+  "npc.splinterwood_questing.hilda": "Hilda H. Banaby",
+  "npc.splinterwood_questing.hilda.1": "Welcome to the guild! The job board will be up soon.",
+  "npc.splinterwood_questing.hilda.2": "Mind the furniture, please. I know who pays for it.",
+  "npc.splinterwood_questing.hilda.3": "If you need anything, you come to me first.",
+  "npc.splinterwood_questing.hilda.4": "Oh, a new face! I do love a new face!",
+  "npc.splinterwood_questing.guild_member.1": "Pull up a chair, the food is good here.",
+  "npc.splinterwood_questing.guild_member.2": "Work? After this drink.",
+  "npc.splinterwood_questing.guild_member.3": "Hilda runs this place. Do not tell the guild master.",
+  "npc.splinterwood_questing.guild_member.4": "You look like you can handle yourself.",
+  "npc.splinterwood_questing.guild_member.5": "I had a mace bigger than that once.",
+  "npc.splinterwood_questing.guild_member.6": "Looking for company on the road? Ask me again soon."
 }

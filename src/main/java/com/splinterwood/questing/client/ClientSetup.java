@@ -28,7 +28,11 @@ public final class ClientSetup {
     static final KeyMapping PURSE_KEY = new KeyMapping("key.splinterwood_questing.purse", InputConstants.KEY_B, "key.categories.splinterwood_questing");
 
     public ClientSetup(IEventBus bus) {
-        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(SplinterwoodQuesting.THROWN_TRIDENT.get(), ThrownWeaponRenderer::new));
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(SplinterwoodQuesting.THROWN_TRIDENT.get(), ThrownWeaponRenderer::new);
+            e.registerEntityRenderer(SplinterwoodQuesting.GUILD_MEMBER.get(), GuildMemberRenderer::new);
+            e.registerEntityRenderer(SplinterwoodQuesting.RECEPTIONIST.get(), ReceptionistRenderer::new);
+        });
         bus.addListener((RegisterClientExtensionsEvent e) -> e.registerItem(ArmorModels.WORN, SplinterwoodQuesting.ROOKIE_HELMET.get(), SplinterwoodQuesting.ROOKIE_CHESTPLATE.get(),
                 SplinterwoodQuesting.ROOKIE_LEGGINGS.get(), SplinterwoodQuesting.ROOKIE_BOOTS.get()));
         bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(CHARACTER_KEY); e.register(PERKS_KEY); e.register(PURSE_KEY); Skills.KEYS.values().forEach(e::register); });

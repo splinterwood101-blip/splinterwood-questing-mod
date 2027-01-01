@@ -28,7 +28,7 @@ import java.util.List;
 /** GitHub only: opens a flat world, plays every move slowly in each view, and saves pictures (3 a tick: 60 a second) */
 @EventBusSubscriber(modid = SplinterwoodQuesting.ID, value = Dist.CLIENT)
 public final class GamePictures {
-    private static final boolean ON = System.getenv("SPLINTERWOOD_PICTURES") != null;
+    private static final boolean ON = "moves".equals(System.getenv("SPLINTERWOOD_PICTURES"));
     private record Shot(String name, CameraType view, Moves move, float enemy) {} // enemy: which way it stands (degrees), or NONE
     private static final float NONE = 1000;
     private static final java.util.List<net.minecraft.world.entity.Mob> ENEMIES = new ArrayList<>();

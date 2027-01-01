@@ -13,6 +13,8 @@ import com.splinterwood.questing.money.CoinItem;
 import com.splinterwood.questing.money.CoinPileBlock;
 import com.splinterwood.questing.money.Currency;
 import com.splinterwood.questing.net.Packets;
+import com.splinterwood.questing.npc.GuildMember;
+import com.splinterwood.questing.npc.Receptionist;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +35,8 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.Tiers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -100,6 +104,12 @@ public final class SplinterwoodQuesting {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownWeapon>> THROWN_TRIDENT = ENTITIES.register("thrown_trident", () -> EntityType.Builder
             .<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build("thrown_trident"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GuildMember>> GUILD_MEMBER = ENTITIES.register("guild_member", () -> EntityType.Builder
+            .<GuildMember>of(GuildMember::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).build("guild_member"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Receptionist>> RECEPTIONIST = ENTITIES.register("receptionist", () -> EntityType.Builder
+            .<Receptionist>of(Receptionist::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).build("receptionist"));
+    public static final DeferredItem<DeferredSpawnEggItem> GUILD_MEMBER_EGG = ITEMS.registerItem("guild_member_spawn_egg", p -> new DeferredSpawnEggItem(GUILD_MEMBER, 0x666666, 0x008AFF, p), new Item.Properties()),
+            RECEPTIONIST_EGG = ITEMS.registerItem("receptionist_spawn_egg", p -> new DeferredSpawnEggItem(RECEPTIONIST, 0xF01010, 0xF4F014, p), new Item.Properties());
 
     public static final DeferredHolder<MobEffect, StaggeredEffect> STAGGERED = EFFECTS.register("staggered", StaggeredEffect::new);
 
@@ -119,6 +129,7 @@ public final class SplinterwoodQuesting {
         CharacterData.TYPES.register(bus);
         ExtraLoot.TYPES.register(bus);
         bus.addListener(Packets::register);
+        bus.addListener((EntityAttributeCreationEvent e) -> { e.put(GUILD_MEMBER.get(), GuildMember.attributes().build()); e.put(RECEPTIONIST.get(), Receptionist.attributes().build()); });
     }
 
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
