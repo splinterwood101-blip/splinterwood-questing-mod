@@ -188,5 +188,22 @@
   "npc.splinterwood_questing.guild_member.3": "Hilda runs this place. Do not tell the guild master.",
   "npc.splinterwood_questing.guild_member.4": "You look like you can handle yourself.",
   "npc.splinterwood_questing.guild_member.5": "I had a mace bigger than that once.",
-  "npc.splinterwood_questing.guild_member.6": "Looking for company on the road? Ask me again soon."
+  "npc.splinterwood_questing.guild_member.6": "Looking for company on the road? I come cheap.",
+  "npc.splinterwood_questing.guild_member.hired": "Pleasure doing business. Lead the way!",
+  "npc.splinterwood_questing.guild_member.follow": "Right behind you.",
+  "npc.splinterwood_questing.guild_member.wait": "I'll be right here.",
+  "npc.splinterwood_questing.guild_member.home": "It was fun. You know where to find me.",
+  "npc.splinterwood_questing.guild_member.busy": "Can't talk now, I'm busy.",
+  "gui.splinterwood_questing.member.class": "%s, %s",
+  "gui.splinterwood_questing.member.hire": "Come with me",
+  "gui.splinterwood_questing.member.swap": "Take their place",
+  "gui.splinterwood_questing.member.with": "%s will go home.",
+  "gui.splinterwood_questing.member.cost": "Costs",
+  "gui.splinterwood_questing.member.short": "You can't afford",
+  "gui.splinterwood_questing.member.wait": "Wait here",
+  "gui.splinterwood_questing.member.follow": "Follow me",
+  "gui.splinterwood_questing.member.home": "Go back to the guild",
+  "gui.splinterwood_questing.member.bye": "Never mind",
+  "message.splinterwood_questing.cant_afford": "You don't have enough coins.",
+  "message.splinterwood_questing.friend_died": "%s is gone for good."
 }

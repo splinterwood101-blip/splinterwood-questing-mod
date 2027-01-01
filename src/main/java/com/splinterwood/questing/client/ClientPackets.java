@@ -15,6 +15,10 @@ public final class ClientPackets {
         var level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(p.entity()) instanceof AbstractClientPlayer player) FighterAnims.pause(player, p.pause());
     }
+    public static void member(Packets.OpenMember p) {
+        var mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(p.entity()) instanceof com.splinterwood.questing.npc.GuildMember m) mc.setScreen(new MemberScreen(p, m));
+    }
     public static void character(Packets.Sync p) { ClientCharacter.receive(p.data()); }
     public static void stamina(Packets.StaminaNow p) { ClientCharacter.stamina(p.value(), p.max()); }
     public static void skill(Packets.SkillNow p) { Skills.receive(p); }

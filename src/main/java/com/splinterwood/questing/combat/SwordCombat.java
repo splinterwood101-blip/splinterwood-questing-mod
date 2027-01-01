@@ -3,6 +3,7 @@ package com.splinterwood.questing.combat;
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.character.Perks;
 import com.splinterwood.questing.net.Packets;
+import com.splinterwood.questing.npc.GuildMember;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -82,7 +83,7 @@ public final class SwordCombat {
         Entity main = null;
         double best = Double.MAX_VALUE;
         List<Entity> near = p.level().getEntities(p, p.getBoundingBox().inflate(reach), e -> e.isPickable() && !e.isSpectator() && e.getRootVehicle() != p.getRootVehicle());
-        near.removeIf(e -> !p.hasLineOfSight(e));
+        near.removeIf(e -> !p.hasLineOfSight(e) || e instanceof GuildMember m && m.boss() == p);
         for (Entity e : near) {
             AABB box = e.getBoundingBox().inflate(e.getPickRadius());
             double d = box.contains(eye) ? 0 : box.clip(eye, end).map(eye::distanceTo).orElse(Double.MAX_VALUE);

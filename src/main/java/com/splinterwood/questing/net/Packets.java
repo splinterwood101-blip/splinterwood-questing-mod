@@ -12,6 +12,7 @@ import com.splinterwood.questing.money.Purse;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.SwordCombat;
+import com.splinterwood.questing.npc.Hiring;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -108,8 +109,25 @@ public final class Packets {
         @Override public Type<UsePurse> type() { return TYPE; }
     }
 
+    /** server to client: talk to this guild member. other: who's already with you; weapon: an item number */
+    public record OpenMember(int entity, int job, long price, String other, int line, int weapon) implements CustomPacketPayload {
+        public static final Type<OpenMember> TYPE = new Type<>(SplinterwoodQuesting.id("open_member"));
+        public static final StreamCodec<ByteBuf, OpenMember> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenMember::entity, ByteBufCodecs.VAR_INT, OpenMember::job, ByteBufCodecs.VAR_LONG, OpenMember::price,
+                ByteBufCodecs.STRING_UTF8, OpenMember::other, ByteBufCodecs.VAR_INT, OpenMember::line, ByteBufCodecs.VAR_INT, OpenMember::weapon, OpenMember::new);
+        @Override public Type<OpenMember> type() { return TYPE; }
+    }
+
+    /** client to server: what you asked them to do (Hiring.Choice) */
+    public record MemberChoice(int entity, int choice) implements CustomPacketPayload {
+        public static final Type<MemberChoice> TYPE = new Type<>(SplinterwoodQuesting.id("member_choice"));
+        public static final StreamCodec<ByteBuf, MemberChoice> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, MemberChoice::entity, ByteBufCodecs.VAR_INT, MemberChoice::choice, MemberChoice::new);
+        @Override public Type<MemberChoice> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("5");
+        var r = e.registrar("6");
+        r.playToClient(OpenMember.TYPE, OpenMember.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.member(p)));
+        r.playToServer(MemberChoice.TYPE, MemberChoice.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Hiring.choose(s, p.entity(), p.choice()); }));
         r.playToServer(UsePurse.TYPE, UsePurse.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             Currency c = Currency.byId(p.currency());
             if (c == null || !(ctx.player() instanceof ServerPlayer s)) return;

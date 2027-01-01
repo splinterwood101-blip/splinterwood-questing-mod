@@ -26,6 +26,7 @@ final class SitGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (who.job() != GuildMember.Job.GUILD) return false;
         if (who.isSeated()) return true; // still sitting from before the world was closed
         if (who.getTarget() != null || !who.onGround() || --wait > 0) return false;
         wait = reducedTickDelay(60 + who.getRandom().nextInt(60));
@@ -53,7 +54,7 @@ final class SitGoal extends Goal {
         if (!who.isSeated()) who.getNavigation().moveTo(path, 0.7);
     }
 
-    @Override public boolean canContinueToUse() { return who.seat != null && who.getTarget() == null && walking < 400; }
+    @Override public boolean canContinueToUse() { return who.seat != null && who.job() == GuildMember.Job.GUILD && who.getTarget() == null && walking < 400; }
     @Override public boolean requiresUpdateEveryTick() { return true; }
 
     @Override

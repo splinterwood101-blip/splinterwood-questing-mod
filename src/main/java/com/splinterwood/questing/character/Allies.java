@@ -6,7 +6,7 @@ import net.minecraft.world.entity.OwnableEntity;
 
 import java.util.List;
 
-/** who fights at your side: every pet you've tamed. Mercenaries and friends will be added here too. */
+/** who fights at your side: every pet you've tamed, and the guild member you've hired. */
 public final class Allies {
     /** how far away you still inspire them (blocks) */
     public static final double RANGE = 16;

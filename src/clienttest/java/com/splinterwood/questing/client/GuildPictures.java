@@ -39,7 +39,16 @@ public final class GuildPictures {
     private static BlockPos hall;
     private static Receptionist hilda;
     private static GuildMember one;
+    private static GuildMember two, three;
     private static Mob husk;
+    private static void stand(ServerPlayer p, GuildMember m) { var f = m.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, m.getYRot()).scale(2)); p.connection.teleport(f.x, f.y + 0.6, f.z, m.getYRot() + 180, 10); }
+    private static void choose(ServerPlayer p, GuildMember m, String what) { com.splinterwood.questing.npc.Hiring.choose(p, m.getId(), com.splinterwood.questing.npc.Hiring.Choice.valueOf(what).ordinal()); }
+    private static String hired(ServerPlayer p, GuildMember m) { return m.job() + " boss " + (m.boss() == p); }
+    private static void press(String text) {
+        var screen = Minecraft.getInstance().screen;
+        if (screen != null) for (var c : screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().startsWith(text)) { b.onPress(); say("pressed " + text); return; }
+        say("COULD NOT PRESS " + text + " on " + screen);
+    }
 
     private static void server(Consumer<ServerPlayer> what) {
         var sv = Minecraft.getInstance().getSingleplayerServer();
@@ -123,12 +132,38 @@ public final class GuildPictures {
             case 1100 -> server(p -> { say("husk alive " + husk.isAlive()); husk.discard(); });
             case 1500 -> server(p -> { members(p).forEach(m -> say("calm " + about(m))); say("calm: seated " + members(p).stream().filter(GuildMember::isSeated).count() + ", still armed " + members(p).stream().filter(m -> m.bag.getItem(1).isEmpty()).count() + ", on furniture " + members(p).stream().filter(m -> !m.isSeated() && m.getY() > hall.getY() + 1.4).count());
                 p.setGameMode(GameType.CREATIVE); p.interactOn(one, InteractionHand.MAIN_HAND); p.interactOn(hilda, InteractionHand.MAIN_HAND); say("Hilda does " + hilda.act()); float h = hilda.getHealth(); hilda.hurt(p.damageSources().mobAttack(one), 5); say("Hilda hurt by a mob: " + (h - hilda.getHealth())); });
-            case 1502 -> mc.options.hideGui = false;
-            case 1506 -> { picture("g_6_chat"); mc.options.hideGui = true; server(p -> p.setGameMode(GameType.SPECTATOR)); look(62, 26, -14, 18, 9, 20); }
-            case 1540 -> { picture("g_7_outside"); look(33, 11, 20, 31, 9.5, 33); }
-            case 1560 -> { picture("g_8_office"); look(21, 11, 15, 6, 9.5, 6); }
-            case 1580 -> picture("g_9_vault");
-            case 1584 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
+            case 1505 -> mc.options.hideGui = false;
+            // ---- hiring
+            case 1510 -> { mc.setScreen(null); server(p -> { p.setGameMode(GameType.SURVIVAL); one = members(p).stream().filter(GuildMember::isSeated).findFirst().get(); two = members(p).stream().filter(m -> m != one && m.isSeated()).findFirst().get();
+                stand(p, one); say("price " + com.splinterwood.questing.npc.Hiring.price(p)); choose(p, one, "HIRE"); say("no money: " + hired(p, one)); p.interactOn(one, InteractionHand.MAIN_HAND); }); }
+            case 1520 -> { picture("i_0_poor"); mc.setScreen(null); mc.player.connection.sendCommand("splinterwood coins 5000"); }
+            case 1524 -> server(p -> p.interactOn(one, InteractionHand.MAIN_HAND));
+            case 1534 -> { picture("i_1_hire"); press("Come with me"); }
+            case 1540 -> server(p -> { say("hired " + hired(p, one) + " purse " + com.splinterwood.questing.character.CharacterData.of(p).money); p.interactOn(two, InteractionHand.MAIN_HAND);
+                float h = one.getHealth(); one.hurt(p.damageSources().playerAttack(p), 5); say("you hit your friend: lost " + (h - one.getHealth()) + ", ally " + (com.splinterwood.questing.character.Allies.leader(one) == p)); stand(p, two); p.interactOn(two, InteractionHand.MAIN_HAND); });
+            case 1550 -> { picture("i_2_swap"); mc.setScreen(null); server(p -> p.connection.teleport(hall.getX() + 31, hall.getY() + 1, hall.getZ() + 5, 180, 0)); } // outside the front door
+            case 1560, 1600, 1640 -> server(p -> say("following: away " + String.format("%.1f", one.distanceTo(p)) + " " + about(one)));
+            case 1642 -> server(p -> { p.connection.teleport(one.getX(), one.getY(), one.getZ() - 3, 0, 10); });
+            case 1650 -> picture("i_3_outside");
+            case 1652 -> server(p -> { husk = spawn(p, EntityType.HUSK, 34, 8, 0); husk.setHealth(20); husk.setTarget(p); });
+            case 1664 -> { picture("i_4_fight"); server(p -> say("fighting: target " + one.getTarget() + " hand " + one.getMainHandItem())); }
+            case 1760 -> server(p -> { say("husk alive " + husk.isAlive() + " friend health " + one.getHealth()); husk.discard(); one.setHealth(12); });
+            case 1900 -> server(p -> { say("after a rest: health " + one.getHealth() + " hand " + one.getMainHandItem()); stand(p, one); p.interactOn(one, InteractionHand.MAIN_HAND); });
+            case 1910 -> { picture("i_5_orders"); press("Wait here"); }
+            case 1914 -> server(p -> p.connection.teleport(p.getX() + 12, p.getY(), p.getZ() - 4, 90, 0));
+            case 1960 -> server(p -> { say("waiting: " + one.job() + " away " + String.format("%.1f", one.distanceTo(p))); stand(p, one); choose(p, one, "FOLLOW");
+                CompoundTag tag = new CompoundTag(); one.save(tag); one.discard(); one = (GuildMember) EntityType.loadEntityRecursive(tag, p.serverLevel(), x -> x); p.serverLevel().addFreshEntity(one); });
+            case 1970 -> server(p -> { say("after loading: " + hired(p, one)); p.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(p.server.getLevel(net.minecraft.world.level.Level.END), new net.minecraft.world.phys.Vec3(100.5, 50, 0.5), net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+                for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) p.serverLevel().setBlockAndUpdate(new BlockPos(100 + dx, 49, dz), net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()); });
+            case 2010 -> server(p -> { var m = (GuildMember) p.serverLevel().getEntity(one.getUUID()); say("in the End together: " + (m != null)); if (m != null) { one = m; stand(p, m); choose(p, m, "GO_HOME"); say("sent home " + m.job() + " companion " + com.splinterwood.questing.character.CharacterData.of(p).companion); } });
+            case 2200 -> server(p -> p.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(p.server.overworld(), new net.minecraft.world.phys.Vec3(hall.getX() + 20.5, hall.getY() + 1, hall.getZ() + 12.5), net.minecraft.world.phys.Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)));
+            case 2400 -> server(p -> { var m = (GuildMember) p.serverLevel().getEntity(one.getUUID()); say("back at the guild: " + (m == null ? "MISSING" : m.job() + " " + about(m)));
+                two = members(p).stream().filter(x -> !x.getUUID().equals(one.getUUID()) && x.isSeated()).findFirst().get(); stand(p, two); choose(p, two, "HIRE"); say("second hired " + hired(p, two));
+                three = members(p).stream().filter(x -> x != two && x.isSeated()).findFirst().get(); stand(p, three); choose(p, three, "HIRE"); say("third hired " + hired(p, three)); });
+            case 2430 -> server(p -> say("second let go: " + two.job()));
+            case 2480 -> server(p -> { say("second is home: " + two.job() + " " + about(two)); three.hurt(p.damageSources().genericKill(), 1000); say("third died, companion " + com.splinterwood.questing.character.CharacterData.of(p).companion); });
+            case 2490 -> picture("i_6_died");
+            case 2494 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
             default -> {}
         }
     }
