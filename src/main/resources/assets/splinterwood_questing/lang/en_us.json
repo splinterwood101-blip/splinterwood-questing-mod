@@ -167,5 +167,11 @@
   "message.splinterwood_questing.coins": "+%s %s",
   "key.splinterwood_questing.purse": "Coin Purse",
   "gui.splinterwood_questing.purse.take": "Take out",
-  "gui.splinterwood_questing.purse.put": "Put in all the coins you're carrying"
+  "gui.splinterwood_questing.purse.put": "Put in all the coins you're carrying",
+  "block.splinterwood_questing.earthen_plains_copper_coin_pile": "Pile of Copper Coins",
+  "block.splinterwood_questing.earthen_plains_silver_coin_pile": "Pile of Silver Coins",
+  "block.splinterwood_questing.earthen_plains_gold_coin_pile": "Pile of Gold Coins",
+  "block.splinterwood_questing.earthen_plains_amber_coin_pile": "Pile of Amber Coins",
+  "coin.splinterwood_questing.pile": "Sneak and use it on a block to make a pile",
+  "message.splinterwood_questing.dropped_coins": "You dropped %s%% of your coins where you died."
 }

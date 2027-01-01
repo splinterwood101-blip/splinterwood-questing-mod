@@ -10,6 +10,7 @@ import com.splinterwood.questing.combat.StaggeredEffect;
 import com.splinterwood.questing.combat.ThrownWeapon;
 import com.splinterwood.questing.combat.WeaponKind;
 import com.splinterwood.questing.money.CoinItem;
+import com.splinterwood.questing.money.CoinPileBlock;
 import com.splinterwood.questing.money.Currency;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.core.registries.Registries;
@@ -25,10 +26,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.Tiers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -83,6 +88,15 @@ public final class SplinterwoodQuesting {
             COINS.computeIfAbsent(c, k -> new EnumMap<>(Currency.Coin.class)).put(coin, ITEMS.registerItem(c.getSerializedName() + "_" + coin.id() + "_coin", p -> new CoinItem(c, coin, p), new Item.Properties()));
     }
 
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
+    /** a pile for every coin. They have no item of their own: you make one with the coins. */
+    public static final Map<Currency, Map<Currency.Coin, DeferredBlock<CoinPileBlock>>> PILES = new EnumMap<>(Currency.class);
+    static {
+        for (Currency c : Currency.values()) for (Currency.Coin coin : Currency.Coin.values())
+            PILES.computeIfAbsent(c, k -> new EnumMap<>(Currency.Coin.class)).put(coin, BLOCKS.registerBlock(c.getSerializedName() + "_" + coin.id() + "_coin_pile", p -> new CoinPileBlock(c, coin, p),
+                    BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.CHAIN).noOcclusion().pushReaction(PushReaction.DESTROY)));
+    }
+
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownWeapon>> THROWN_TRIDENT = ENTITIES.register("thrown_trident", () -> EntityType.Builder
             .<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build("thrown_trident"));
@@ -97,6 +111,7 @@ public final class SplinterwoodQuesting {
 
     public SplinterwoodQuesting(IEventBus bus) {
         ARMOR.register(bus);
+        BLOCKS.register(bus);
         ITEMS.register(bus);
         EFFECTS.register(bus);
         ENTITIES.register(bus);

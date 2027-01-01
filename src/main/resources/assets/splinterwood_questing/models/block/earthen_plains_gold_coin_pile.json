@@ -1,0 +1,6 @@
+{
+ "parent": "splinterwood_questing:block/coin_pile",
+ "textures": {
+  "0": "splinterwood_questing:block/earthen_plains_gold_coin_pile"
+ }
+}

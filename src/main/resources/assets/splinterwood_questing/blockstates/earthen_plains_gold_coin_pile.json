@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "splinterwood_questing:block/earthen_plains_gold_coin_pile"
+   },
+   {
+    "model": "splinterwood_questing:block/earthen_plains_gold_coin_pile",
+    "y": 90
+   },
+   {
+    "model": "splinterwood_questing:block/earthen_plains_gold_coin_pile",
+    "y": 180
+   },
+   {
+    "model": "splinterwood_questing:block/earthen_plains_gold_coin_pile",
+    "y": 270
+   }
+  ]
+ }
+}
