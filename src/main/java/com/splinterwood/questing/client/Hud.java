@@ -11,6 +11,7 @@ final class Hud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || mc.player.isSpectator() || !ClientCharacter.get().chosen()) return;
         Skills.render(g);
+        JobTracker.render(g);
         int x = g.guiWidth() / 2 + 10, y = g.guiHeight() - mc.gui.rightHeight + 2;
         mc.gui.rightHeight += 8;
         // glides between the server's updates

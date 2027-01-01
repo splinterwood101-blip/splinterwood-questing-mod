@@ -9,7 +9,7 @@ import java.util.List;
 import net.minecraft.util.RandomSource;
 
 /** random names from guild_member_names.txt */
-final class Names {
+public final class Names {
     private static final List<String> MEN = new ArrayList<>(), WOMEN = new ArrayList<>(), SECOND = new ArrayList<>();
 
     static {
@@ -28,7 +28,7 @@ final class Names {
         }
     }
 
-    static String random(RandomSource r, boolean female) {
+    public static String random(RandomSource r, boolean female) {
         List<String> first = female ? WOMEN : MEN;
         return first.get(r.nextInt(first.size())) + " " + SECOND.get(r.nextInt(SECOND.size()));
     }

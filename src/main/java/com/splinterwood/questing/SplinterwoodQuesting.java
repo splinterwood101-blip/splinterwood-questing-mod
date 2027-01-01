@@ -9,6 +9,7 @@ import com.splinterwood.questing.combat.ShortShieldItem;
 import com.splinterwood.questing.combat.StaggeredEffect;
 import com.splinterwood.questing.combat.ThrownWeapon;
 import com.splinterwood.questing.combat.WeaponKind;
+import com.splinterwood.questing.jobs.JobBoardBlock;
 import com.splinterwood.questing.money.CoinItem;
 import com.splinterwood.questing.money.CoinPileBlock;
 import com.splinterwood.questing.money.Currency;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -101,6 +103,11 @@ public final class SplinterwoodQuesting {
                     BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.CHAIN).noOcclusion().pushReaction(PushReaction.DESTROY)));
     }
 
+    public static final DeferredBlock<JobBoardBlock> JOB_BOARD = BLOCKS.registerBlock("job_board", JobBoardBlock::new, BlockBehaviour.Properties.of().strength(2).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
+    /** what you carry on a delivery; it remembers which job it belongs to */
+    public static final DeferredItem<Item> PACKAGE = ITEMS.registerSimpleItem("package", new Item.Properties().stacksTo(1));
+
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownWeapon>> THROWN_TRIDENT = ENTITIES.register("thrown_trident", () -> EntityType.Builder
             .<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC).sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build("thrown_trident"));
@@ -116,7 +123,7 @@ public final class SplinterwoodQuesting {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup." + ID))
             .icon(() -> SHORT_SHIELD.get().getDefaultInstance())
-            .displayItems((params, out) -> ITEMS.getEntries().forEach(i -> out.accept(i.get())))
+            .displayItems((params, out) -> ITEMS.getEntries().forEach(i -> { if (i != PACKAGE) out.accept(i.get()); }))
             .build());
 
     public SplinterwoodQuesting(IEventBus bus) {

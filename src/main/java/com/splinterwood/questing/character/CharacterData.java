@@ -3,6 +3,7 @@ package com.splinterwood.questing.character;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.jobs.GuildRecord;
 import com.splinterwood.questing.money.Currency;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.entity.player.Player;
@@ -61,6 +62,7 @@ public final class CharacterData {
     /** the coin purse, in the lowest coin of each currency; change it through Purse */
     public final Map<Currency, Long> money = new EnumMap<>(Currency.class);
 
+    public GuildRecord guild = new GuildRecord();
     /** the guild member you've hired, or null */
     public Companion companion;
     public record Companion(UUID id, String name) {
@@ -73,8 +75,9 @@ public final class CharacterData {
             Codec.unboundedMap(PlayerClass.CODEC, Progress.CODEC).fieldOf("classes").forGetter(c -> c.classes),
             Codec.STRING.listOf().fieldOf("gear").forGetter(c -> c.gear),
             Codec.unboundedMap(Currency.CODEC, Codec.LONG).optionalFieldOf("money", Map.of()).forGetter(c -> c.money),
-            Companion.CODEC.optionalFieldOf("companion").forGetter(c -> Optional.ofNullable(c.companion))
-    ).apply(i, (origin, current, classes, gear, money, companion) -> {
+            Companion.CODEC.optionalFieldOf("companion").forGetter(c -> Optional.ofNullable(c.companion)),
+            GuildRecord.CODEC.optionalFieldOf("guild").forGetter(c -> Optional.of(c.guild))
+    ).apply(i, (origin, current, classes, gear, money, companion, guild) -> {
         CharacterData c = new CharacterData();
         c.origin = origin.orElse(null);
         c.current = current.orElse(null);
@@ -82,6 +85,7 @@ public final class CharacterData {
         c.gear.addAll(gear);
         c.money.putAll(money);
         c.companion = companion.orElse(null);
+        c.guild = guild.orElseGet(GuildRecord::new);
         return c;
     }));
 

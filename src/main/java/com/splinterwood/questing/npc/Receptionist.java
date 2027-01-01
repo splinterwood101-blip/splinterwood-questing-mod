@@ -1,9 +1,11 @@
 package com.splinterwood.questing.npc;
 
+import com.splinterwood.questing.jobs.Jobs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -23,7 +25,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Hilda, at the guild's front desk: waves when you come in and talks when you click her. Jobs come later. */
+/** Hilda, at the guild's front desk: waves when you come in and you turn in your jobs to her. */
 public class Receptionist extends PathfinderMob {
     /** her animations, with the names they have in Blockbench */
     public enum Act {
@@ -35,9 +37,10 @@ public class Receptionist extends PathfinderMob {
 
     /** the act, plus 8 every time a new one starts so that the same one can play twice */
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Receptionist.class, EntityDataSerializers.INT);
-    private static final int LINES = 4, AWAY = 600;
+    private static final int AWAY = 600;
     private final Map<UUID, Integer> seen = new HashMap<>();
     private int left, showing;
+    private Act then = Act.NONE;
     /** for drawing: this act and the one before it, with when they began */
     public Act act = Act.NONE, before = Act.NONE;
     public int began, beganBefore;
@@ -73,7 +76,10 @@ public class Receptionist extends PathfinderMob {
         return super.finalizeSpawn(level, difficulty, why, group);
     }
 
-    public void play(Act a) {
+    public void play(Act a) { play(a, Act.NONE); }
+
+    public void play(Act a, Act next) {
+        then = next;
         left = a.ticks;
         entityData.set(ACT, ((entityData.get(ACT) >> 3) + 1 & 0xFFFF) << 3 | a.ordinal());
     }
@@ -91,7 +97,7 @@ public class Receptionist extends PathfinderMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (left > 0 && --left == 0) play(Act.NONE);
+        if (left > 0 && --left == 0) play(then);
         if (tickCount % 10 != 0) return;
         for (Player p : level().players()) {
             if (p.isSpectator() || distanceToSqr(p) > 9 * 9 || !hasLineOfSight(p)) continue;
@@ -109,11 +115,7 @@ public class Receptionist extends PathfinderMob {
                 showing = showing % (Act.values().length - 1) + 1;
                 play(Act.values()[showing]);
                 player.displayClientMessage(Component.literal(act().file.replace('_', ' ')), true);
-            } else {
-                int line = 1 + random.nextInt(LINES);
-                play(line == LINES ? Act.HAPPY : Act.TALK);
-                player.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(), Component.translatable("npc.splinterwood_questing.hilda." + line)));
-            }
+            } else Jobs.openDesk((ServerPlayer) player, this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }

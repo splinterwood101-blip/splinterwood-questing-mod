@@ -7,6 +7,7 @@ import com.splinterwood.questing.character.Perk;
 import com.splinterwood.questing.character.Perks;
 import com.splinterwood.questing.character.PlayerClass;
 import com.splinterwood.questing.client.ClientPackets;
+import com.splinterwood.questing.jobs.Jobs;
 import com.splinterwood.questing.money.Currency;
 import com.splinterwood.questing.money.Purse;
 import com.splinterwood.questing.combat.Moves;
@@ -124,8 +125,24 @@ public final class Packets {
         @Override public Type<MemberChoice> type() { return TYPE; }
     }
 
+    /** server to client: look at the board, or talk to Hilda (line: what she says) */
+    public record OpenJobs(boolean desk, String line) implements CustomPacketPayload {
+        public static final Type<OpenJobs> TYPE = new Type<>(SplinterwoodQuesting.id("open_jobs"));
+        public static final StreamCodec<ByteBuf, OpenJobs> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, OpenJobs::desk, ByteBufCodecs.STRING_UTF8, OpenJobs::line, OpenJobs::new);
+        @Override public Type<OpenJobs> type() { return TYPE; }
+    }
+
+    /** client to server: Jobs.Choice, and which job */
+    public record JobChoice(int choice, int job) implements CustomPacketPayload {
+        public static final Type<JobChoice> TYPE = new Type<>(SplinterwoodQuesting.id("job_choice"));
+        public static final StreamCodec<ByteBuf, JobChoice> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JobChoice::choice, ByteBufCodecs.VAR_INT, JobChoice::job, JobChoice::new);
+        @Override public Type<JobChoice> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("6");
+        var r = e.registrar("7");
+        r.playToClient(OpenJobs.TYPE, OpenJobs.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.jobs(p)));
+        r.playToServer(JobChoice.TYPE, JobChoice.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Jobs.choose(s, p.choice(), p.job()); }));
         r.playToClient(OpenMember.TYPE, OpenMember.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.member(p)));
         r.playToServer(MemberChoice.TYPE, MemberChoice.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Hiring.choose(s, p.entity(), p.choice()); }));
         r.playToServer(UsePurse.TYPE, UsePurse.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {

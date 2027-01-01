@@ -15,6 +15,7 @@ public final class ClientPackets {
         var level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(p.entity()) instanceof AbstractClientPlayer player) FighterAnims.pause(player, p.pause());
     }
+    public static void jobs(Packets.OpenJobs p) { Minecraft.getInstance().setScreen(new JobsScreen(p.desk(), p.line())); }
     public static void member(Packets.OpenMember p) {
         var mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(p.entity()) instanceof com.splinterwood.questing.npc.GuildMember m) mc.setScreen(new MemberScreen(p, m));

@@ -15,7 +15,7 @@ sourceSets { clienttest }  // plays the moves in the real game and takes picture
 neoForge {
     version = project.neo_version
     runs {
-        client { client(); if (System.getenv('SPLINTERWOOD_PICTURES') != 'guild') systemProperty 'mixin.debug.countInjections', 'true' }
+        client { client(); if (System.getenv('SPLINTERWOOD_PICTURES') !in ['guild', 'jobs']) systemProperty 'mixin.debug.countInjections', 'true' }
         server { server(); programArgument '--nogui' }
     }
     mods {
