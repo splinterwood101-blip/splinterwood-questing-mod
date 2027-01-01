@@ -217,11 +217,7 @@ public class GuildMember extends PathfinderMob {
     private void snack() {
         if (doing() == Doing.NOTHING) {
             if (--next > 0) return;
-            boolean drink = random.nextBoolean();
-            snack = drink ? drink() : new ItemStack(List.of(Items.BREAD, Items.COOKED_BEEF, Items.COOKED_CHICKEN, Items.BAKED_POTATO, Items.PUMPKIN_PIE).get(random.nextInt(5)));
-            setItemSlot(EquipmentSlot.MAINHAND, snack);
-            entityData.set(DOING, (byte) (drink ? Doing.DRINKING : Doing.EATING).ordinal());
-            left = 50 + random.nextInt(30);
+            have(random.nextBoolean());
         } else if (--left <= 0) finishSnack();
         else if (left % 8 == 0 && left < 45) {
             boolean drink = doing() == Doing.DRINKING;
@@ -231,6 +227,13 @@ public class GuildMember extends PathfinderMob {
                 level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, snack), mouth.x, mouth.y, mouth.z, 3, 0.05, 0.05, 0.05, 0.03);
             }
         }
+    }
+
+    public void have(boolean drink) {
+        snack = drink ? drink() : new ItemStack(List.of(Items.BREAD, Items.COOKED_BEEF, Items.COOKED_CHICKEN, Items.BAKED_POTATO, Items.PUMPKIN_PIE).get(random.nextInt(5)));
+        setItemSlot(EquipmentSlot.MAINHAND, snack);
+        entityData.set(DOING, (byte) (drink ? Doing.DRINKING : Doing.EATING).ordinal());
+        left = 50 + random.nextInt(30);
     }
 
     private void finishSnack() {
@@ -277,7 +280,11 @@ public class GuildMember extends PathfinderMob {
         up = Mth.approach(up, doing() == Doing.NOTHING ? 0 : 1, 0.15F);
     }
 
-    @Override public void travel(Vec3 to) { if (!isSeated()) super.travel(to); }
+    @Override
+    public void travel(Vec3 to) {
+        if (!isSeated()) super.travel(to);
+        else calculateEntityAnimation(false); // or the arms stay stuck in the middle of a step, and shake
+    }
     @Override public boolean isPushable() { return !isSeated() && super.isPushable(); }
     @Override protected void pushEntities() { if (!isSeated()) super.pushEntities(); }
     @Override public boolean isInWall() { return !isSeated() && super.isInWall(); }

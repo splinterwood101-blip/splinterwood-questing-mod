@@ -64,7 +64,7 @@ final class GuildMemberRenderer extends MobRenderer<GuildMember, GuildMemberRend
             rightArmPose = m.getMainHandItem().isEmpty() ? ArmPose.EMPTY : ArmPose.ITEM;
             leftArmPose = m.getOffhandItem().isEmpty() ? ArmPose.EMPTY : ArmPose.ITEM;
             hat.visible = m.getItemBySlot(EquipmentSlot.HEAD).isEmpty(); // long hair would poke through the helmet
-            super.setupAnim(m, walk, speed, age, yaw, pitch);
+            super.setupAnim(m, walk, riding ? 0 : speed, age, yaw, pitch); // nobody walks while sitting
             float up = m.handUp(partial);
             if (up > 0) {
                 up = up * up * (3 - 2 * up);

@@ -100,15 +100,17 @@ public final class GuildPictures {
             case 500 -> server(p -> { members(p).forEach(m -> say("later " + about(m))); say("seated " + members(p).stream().filter(GuildMember::isSeated).count() + " of " + members(p).size()); });
             case 501 -> { mc.options.hideGui = true; look(20, 3.5, 12, 13, 1.5, 26); }
             case 520 -> { picture("g_1_tables"); look(7.5, 2.6, 23.5, 13, 1.5, 27); }
+            case 525 -> mc.level.getEntitiesOfClass(GuildMember.class, mc.player.getBoundingBox().inflate(60), GuildMember::isSeated).forEach(m ->
+                    say(String.format("arms of %s: swing %.4f to %.4f", m.getName().getString(), m.walkAnimation.speed(0), m.walkAnimation.speed(1))));
             case 530 -> server(p -> say("before the fight, on furniture " + members(p).stream().filter(m -> !m.isSeated() && m.getY() > hall.getY() + 1.4).count()));
             case 540 -> { picture("g_2_close"); look(22, 3, 23, 31, 1.6, 26); }
             case 560 -> { picture("g_3_bar"); look(11.5, 2.5, 28.9, 11.5, 2, 34); }
             case 580, 760, 820, 880, 940 -> { int i = List.of(580, 760, 820, 880, 940).indexOf(t); if (i > 0) server(p -> hilda.play(Receptionist.Act.values()[i])); else picture("g_4_hilda"); }
             case 770, 774, 830, 836, 890, 896, 950, 956 -> picture("h_" + t);
-            case 600, 640, 680, 720 -> { int i = (t - 600) / 40; server(p -> { var want = i % 2 == 0 ? GuildMember.Doing.EATING : GuildMember.Doing.DRINKING; var m = members(p).stream().filter(x -> x.doing() == want).findFirst().orElse(members(p).stream().filter(x -> x.doing() != GuildMember.Doing.NOTHING).findFirst().orElse(members(p).get(i))); say("close up " + about(m));
-                var f = m.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, m.getYRot() + 35).scale(1.9)); var to = m.position().add(0, 1.2, 0).subtract(f.add(0, 2.1, 0));
-                p.connection.teleport(f.x, f.y + 2.1 - 1.62, f.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)))); }); }
-            case 606, 612, 646, 652, 686, 692, 726, 732 -> picture("m_" + t);
+            case 600, 660, 700, 720 -> { int i = List.of(600, 660, 700, 720).indexOf(t); server(p -> { var m = members(p).stream().filter(GuildMember::isSeated).skip(i < 2 ? 0 : i).findFirst().get(); if (i != 1) m.have(i != 2); say("close up " + about(m));
+                var f = m.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, m.getYRot() + (i == 3 ? 20 : 35)).scale(1.9)); var to = m.position().add(0, 1.2, 0).subtract(f.add(0, 1.8, 0));
+                p.connection.teleport(f.x, f.y + 1.8 - 1.62, f.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)))); }); }
+            case 616, 622, 672, 674, 676, 678, 680, 714, 736 -> picture("m_" + t);
             case 745 -> look(11.5, 2.5, 31, 11.5, 2, 34.5);
             case 990 -> server(p -> { // leave and come back
                 one = members(p).stream().filter(GuildMember::isSeated).findFirst().get(); say("before saving " + about(one));
