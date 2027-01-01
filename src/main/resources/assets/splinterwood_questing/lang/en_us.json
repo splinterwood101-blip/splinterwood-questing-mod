@@ -152,5 +152,20 @@
   "item.splinterwood_questing.rookie_fighter_helmet": "Rookie Fighter Helmet",
   "item.splinterwood_questing.rookie_fighter_chestplate": "Rookie Fighter Chestplate",
   "item.splinterwood_questing.rookie_fighter_leggings": "Rookie Fighter Leggings",
-  "item.splinterwood_questing.rookie_fighter_boots": "Rookie Fighter Boots"
+  "item.splinterwood_questing.rookie_fighter_boots": "Rookie Fighter Boots",
+  "item.splinterwood_questing.earthen_plains_copper_coin": "Copper Coin",
+  "coin.splinterwood_questing.copper": "Copper",
+  "item.splinterwood_questing.earthen_plains_silver_coin": "Silver Coin",
+  "coin.splinterwood_questing.silver": "Silver",
+  "item.splinterwood_questing.earthen_plains_gold_coin": "Gold Coin",
+  "coin.splinterwood_questing.gold": "Gold",
+  "item.splinterwood_questing.earthen_plains_amber_coin": "Amber Coin",
+  "coin.splinterwood_questing.amber": "Amber",
+  "currency.splinterwood_questing.earthen_plains": "Earthen Plains",
+  "coin.splinterwood_questing.worth": "%s of these make 1 %s",
+  "coin.splinterwood_questing.use": "Use it to put it in your purse",
+  "message.splinterwood_questing.coins": "+%s %s",
+  "key.splinterwood_questing.purse": "Coin Purse",
+  "gui.splinterwood_questing.purse.take": "Take out",
+  "gui.splinterwood_questing.purse.put": "Put in all the coins you're carrying"
 }

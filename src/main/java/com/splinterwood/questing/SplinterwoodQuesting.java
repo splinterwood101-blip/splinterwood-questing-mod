@@ -9,6 +9,8 @@ import com.splinterwood.questing.combat.ShortShieldItem;
 import com.splinterwood.questing.combat.StaggeredEffect;
 import com.splinterwood.questing.combat.ThrownWeapon;
 import com.splinterwood.questing.combat.WeaponKind;
+import com.splinterwood.questing.money.CoinItem;
+import com.splinterwood.questing.money.Currency;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -31,6 +33,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -72,6 +75,13 @@ public final class SplinterwoodQuesting {
     }
     public static final DeferredItem<ClassArmorItem> ROOKIE_HELMET = rookie(ArmorItem.Type.HELMET), ROOKIE_CHESTPLATE = rookie(ArmorItem.Type.CHESTPLATE),
             ROOKIE_LEGGINGS = rookie(ArmorItem.Type.LEGGINGS), ROOKIE_BOOTS = rookie(ArmorItem.Type.BOOTS);
+
+    /** every dimension's coins */
+    public static final Map<Currency, Map<Currency.Coin, DeferredItem<CoinItem>>> COINS = new EnumMap<>(Currency.class);
+    static {
+        for (Currency c : Currency.values()) for (Currency.Coin coin : Currency.Coin.values())
+            COINS.computeIfAbsent(c, k -> new EnumMap<>(Currency.Coin.class)).put(coin, ITEMS.registerItem(c.getSerializedName() + "_" + coin.id() + "_coin", p -> new CoinItem(c, coin, p), new Item.Properties()));
+    }
 
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownWeapon>> THROWN_TRIDENT = ENTITIES.register("thrown_trident", () -> EntityType.Builder

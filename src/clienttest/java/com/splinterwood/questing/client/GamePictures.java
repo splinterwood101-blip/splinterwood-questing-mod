@@ -215,7 +215,24 @@ public final class GamePictures {
             case 787 -> { picture("armor_walk"); mc.options.keyUp.setDown(false); }
             case 795 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             case 798 -> picture("armor_inventory");
-            case 800 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
+            case 800 -> { mc.setScreen(null); server(p -> p.getInventory().items.clear()); mc.player.connection.sendCommand("splinterwood coins 250750499"); }
+            case 804 -> { say("purse " + ClientCharacter.get().money); mc.setScreen(new PurseScreen()); }
+            case 808 -> { picture("purse_1");
+                var out = new com.splinterwood.questing.net.Packets.UsePurse(0, 1, 99); net.neoforged.neoforge.network.PacketDistributor.sendToServer(out); net.neoforged.neoforge.network.PacketDistributor.sendToServer(out);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.UsePurse(0, 3, 3)); // can't afford it
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.UsePurse(0, 0, 10)); net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.UsePurse(0, 2, 1)); net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.splinterwood.questing.net.Packets.UsePurse(0, 3, 1)); }
+            case 812 -> { say("took 198 silver, 10 copper, 1 gold, 1 amber, left " + ClientCharacter.get().money + " carrying " + mc.player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
+            case 815 -> { picture("purse_2_inventory"); mc.setScreen(null); server(p -> { var s = new net.minecraft.world.item.ItemStack(SplinterwoodQuesting.COINS.get(com.splinterwood.questing.money.Currency.EARTHEN_PLAINS).get(com.splinterwood.questing.money.Currency.Coin.COPPER).get(), 50);
+                var i = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), s); p.level().addFreshEntity(i); }); }
+            case 820 -> { say("walked over 50 copper, left " + ClientCharacter.get().money); mc.setScreen(new PurseScreen()); }
+            case 823 -> press("Put in all the coins you're carrying");
+            case 827 -> { say("all back in " + ClientCharacter.get().money + " carrying " + mc.player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
+                server(p -> say("paying too much " + com.splinterwood.questing.money.Purse.pay(p, com.splinterwood.questing.money.Currency.EARTHEN_PLAINS, 999999999L) + ", paying 49 " + com.splinterwood.questing.money.Purse.pay(p, com.splinterwood.questing.money.Currency.EARTHEN_PLAINS, 49)));
+                mc.setScreen(new CharacterScreen()); }
+            case 831 -> { picture("purse_3_sheet"); mc.setScreen(null); mc.player.connection.sendCommand("kill"); }
+            case 840 -> mc.player.respawn();
+            case 850 -> say("after dying " + ClientCharacter.get().money);
+            case 852 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
             default -> {}
         }
         if (t >= 62 && t <= 73) picture(String.format("roll_%02d", t - 62));

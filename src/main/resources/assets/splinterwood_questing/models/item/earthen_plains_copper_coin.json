@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "splinterwood_questing:item/earthen_plains_copper_coin"
+  }
+}

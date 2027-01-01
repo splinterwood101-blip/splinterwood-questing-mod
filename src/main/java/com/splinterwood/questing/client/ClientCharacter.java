@@ -58,6 +58,7 @@ final class ClientCharacter {
             if (data != null && !data.chosen() && !waiting) mc.setScreen(new ClassScreen());
             else {
                 while (ClientSetup.CHARACTER_KEY.consumeClick()) if (get().chosen()) mc.setScreen(new CharacterScreen());
+                while (ClientSetup.PURSE_KEY.consumeClick()) mc.setScreen(new PurseScreen());
                 while (ClientSetup.PERKS_KEY.consumeClick()) if (get().chosen()) mc.setScreen(new PerkScreen());
             }
         }

@@ -7,6 +7,8 @@ import com.splinterwood.questing.character.Perk;
 import com.splinterwood.questing.character.Perks;
 import com.splinterwood.questing.character.PlayerClass;
 import com.splinterwood.questing.client.ClientPackets;
+import com.splinterwood.questing.money.Currency;
+import com.splinterwood.questing.money.Purse;
 import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.SwordCombat;
@@ -99,8 +101,21 @@ public final class Packets {
         @Override public Type<SkillNow> type() { return TYPE; }
     }
 
+    /** client to server: take this many of a coin out of the purse, or (0) put every coin you're carrying in */
+    public record UsePurse(int currency, int coin, int count) implements CustomPacketPayload {
+        public static final Type<UsePurse> TYPE = new Type<>(SplinterwoodQuesting.id("purse"));
+        public static final StreamCodec<ByteBuf, UsePurse> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, UsePurse::currency, ByteBufCodecs.VAR_INT, UsePurse::coin, ByteBufCodecs.VAR_INT, UsePurse::count, UsePurse::new);
+        @Override public Type<UsePurse> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("4");
+        var r = e.registrar("5");
+        r.playToServer(UsePurse.TYPE, UsePurse.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            Currency c = Currency.byId(p.currency());
+            if (c == null || !(ctx.player() instanceof ServerPlayer s)) return;
+            if (p.count() == 0) Purse.putAllIn(s, c);
+            else Purse.takeOut(s, c, Currency.Coin.byId(p.coin()), p.count());
+        }));
         r.playToClient(SkillNow.TYPE, SkillNow.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.skill(p)));
         r.playToServer(TakePerks.TYPE, TakePerks.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Perks.take(s, p.ranks()); }));
         r.playToServer(UseSkill.TYPE, UseSkill.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Perks.use(s, Perk.byId(p.perk())); }));

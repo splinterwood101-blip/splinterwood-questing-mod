@@ -3,6 +3,7 @@ package com.splinterwood.questing.character;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.money.Currency;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -55,18 +56,22 @@ public final class CharacterData {
     public final Map<PlayerClass, Progress> classes = new EnumMap<>(PlayerClass.class);
     /** starter gear already handed out */
     public final List<String> gear = new ArrayList<>();
+    /** the coin purse, in the lowest coin of each currency; change it through Purse */
+    public final Map<Currency, Long> money = new EnumMap<>(Currency.class);
 
     public static final Codec<CharacterData> CODEC = RecordCodecBuilder.create(i -> i.group(
             PlayerClass.CODEC.optionalFieldOf("origin").forGetter(c -> Optional.ofNullable(c.origin)),
             PlayerClass.CODEC.optionalFieldOf("current").forGetter(c -> Optional.ofNullable(c.current)),
             Codec.unboundedMap(PlayerClass.CODEC, Progress.CODEC).fieldOf("classes").forGetter(c -> c.classes),
-            Codec.STRING.listOf().fieldOf("gear").forGetter(c -> c.gear)
-    ).apply(i, (origin, current, classes, gear) -> {
+            Codec.STRING.listOf().fieldOf("gear").forGetter(c -> c.gear),
+            Codec.unboundedMap(Currency.CODEC, Codec.LONG).optionalFieldOf("money", Map.of()).forGetter(c -> c.money)
+    ).apply(i, (origin, current, classes, gear, money) -> {
         CharacterData c = new CharacterData();
         c.origin = origin.orElse(null);
         c.current = current.orElse(null);
         c.classes.putAll(classes);
         c.gear.addAll(gear);
+        c.money.putAll(money);
         return c;
     }));
 

@@ -50,6 +50,7 @@ final class CharacterScreen extends Screen {
             Arrays.fill(adding, 0);
         }));
         perks = addRenderableWidget(new Ui.Plate(x + 14 + font.width(text("points", 200)), y + h - 24, w > 350 ? 84 : 64, 17, text("perks", 0), false, b -> minecraft.setScreen(new PerkScreen())));
+        if (side > 0) addRenderableWidget(new Ui.Plate(x + 8, y + h - 66, side - 8, 16, Component.translatable("key.splinterwood_questing.purse"), false, b -> minecraft.setScreen(new PurseScreen())));
         update();
     }
 
@@ -92,8 +93,8 @@ final class CharacterScreen extends Screen {
         Ui.bar(g, bx, y + 9, bw, 6, top ? 1 : p.xp / (float) p.needed(), Ui.GAIN);
 
         if (side > 0) {
-            Ui.inset(g, x + 8, y + 22, side - 8, h - 72);
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 9, y + 23, x + side - 1, y + h - 51, 48, 0.0625F, mouseX, mouseY, minecraft.player);
+            Ui.inset(g, x + 8, y + 22, side - 8, h - 91);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 9, y + 23, x + side - 1, y + h - 70, 44, 0.0625F, mouseX, mouseY, minecraft.player);
         }
         Ui.header(g, text("body"), left, y + 23, col);
         Ui.header(g, text("attack"), left + col + 10, y + 23, col);

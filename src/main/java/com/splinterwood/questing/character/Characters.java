@@ -1,7 +1,10 @@
 package com.splinterwood.questing.character;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.splinterwood.questing.SplinterwoodQuesting;
+import com.splinterwood.questing.money.Currency;
+import com.splinterwood.questing.money.Purse;
 import com.splinterwood.questing.net.Packets;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -129,7 +132,7 @@ public final class Characters {
         if (!e.isEndConquered()) p.setHealth(p.getMaxHealth());
     }
 
-    /** for testing, with cheats on: /splinterwood xp 500, /splinterwood perks (gives the points back), /splinterwood reset */
+    /** for testing, with cheats on: /splinterwood xp 500, /splinterwood coins 750 (in copper), /splinterwood perks (gives the points back), /splinterwood reset */
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("splinterwood").requires(s -> s.hasPermission(2))
@@ -142,6 +145,11 @@ public final class Characters {
                     if (CharacterData.of(p).chosen()) Perks.giveBack(p);
                     return 1;
                 }))
+                .then(Commands.literal("coins").then(Commands.argument("copper", LongArgumentType.longArg(1, 1_000_000_000_000L)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Purse.add(p, Currency.of(p.level()), LongArgumentType.getLong(c, "copper"));
+                    return 1;
+                })))
                 .then(Commands.literal("reset").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     CharacterData.reset(p);

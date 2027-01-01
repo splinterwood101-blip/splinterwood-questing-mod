@@ -25,11 +25,13 @@ public final class ClientSetup {
 
     static final KeyMapping PERKS_KEY = new KeyMapping("key.splinterwood_questing.perks", InputConstants.KEY_J, "key.categories.splinterwood_questing");
 
+    static final KeyMapping PURSE_KEY = new KeyMapping("key.splinterwood_questing.purse", InputConstants.KEY_B, "key.categories.splinterwood_questing");
+
     public ClientSetup(IEventBus bus) {
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(SplinterwoodQuesting.THROWN_TRIDENT.get(), ThrownWeaponRenderer::new));
         bus.addListener((RegisterClientExtensionsEvent e) -> e.registerItem(ArmorModels.WORN, SplinterwoodQuesting.ROOKIE_HELMET.get(), SplinterwoodQuesting.ROOKIE_CHESTPLATE.get(),
                 SplinterwoodQuesting.ROOKIE_LEGGINGS.get(), SplinterwoodQuesting.ROOKIE_BOOTS.get()));
-        bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(CHARACTER_KEY); e.register(PERKS_KEY); Skills.KEYS.values().forEach(e::register); });
+        bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(CHARACTER_KEY); e.register(PERKS_KEY); e.register(PURSE_KEY); Skills.KEYS.values().forEach(e::register); });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.AIR_LEVEL, SplinterwoodQuesting.id("stamina"), Hud::render));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientCharacter.forget());
         FighterAnims.init();
