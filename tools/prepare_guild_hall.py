@@ -45,6 +45,8 @@ left = []
 for e in ents:
     n = e[1][b'nbt'][1]; kind = n[b'id'][1].decode()
     if kind == 'splinterwood_questing:guild_member': continue
+    if b'TileX' in n: # paintings: the game finds their wall from the block they hang in, not from their middle
+        e[1][b'pos'] = (9, (6, [(6, i[1] + 0.5) for i in e[1][b'blockPos'][1][1]]))
     n.pop(b'UUID', None); left.append(e); print(kind, [round(i[1], 1) for i in e[1][b'pos'][1][1]])
 root[b'entities'] = (9, (10, left))
 with open(OUT, 'wb') as f: f.write(gzip.compress(b'\x0a\0\0' + out((10, root)), mtime=0))
