@@ -74,7 +74,7 @@ public class GuildMember extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Boolean> FEMALE = SynchedEntityData.defineId(GuildMember.class, EntityDataSerializers.BOOLEAN), SEATED = SynchedEntityData.defineId(GuildMember.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> HAIR = SynchedEntityData.defineId(GuildMember.class, EntityDataSerializers.BYTE), DOING = SynchedEntityData.defineId(GuildMember.class, EntityDataSerializers.BYTE);
     /** from the feet to the bottom of someone sitting down */
-    private static final double SITTING = 0.59;
+    static final double SITTING = 0.59;
     private static final int HELMET = 0, WEAPON = 1, SHIELD = 2, LINES = 6;
 
     /** what they carry and use; the helmet and weapon come out for a fight */

@@ -20,6 +20,11 @@ public final class ClientPackets {
         var mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(p.entity()) instanceof com.splinterwood.questing.npc.GuildMember m) mc.setScreen(new MemberScreen(p, m));
     }
+    public static void person(Packets.OpenPerson p) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof PersonScreen s && s.person.getId() == p.entity()) s.say(p.line());
+        else if (mc.level != null && mc.level.getEntity(p.entity()) instanceof com.splinterwood.questing.npc.Person who) mc.setScreen(new PersonScreen(who, p.line()));
+    }
     public static void character(Packets.Sync p) { ClientCharacter.receive(p.data()); }
     public static void stamina(Packets.StaminaNow p) { ClientCharacter.stamina(p.value(), p.max()); }
     public static void skill(Packets.SkillNow p) { Skills.receive(p); }

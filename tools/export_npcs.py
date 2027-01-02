@@ -1,7 +1,7 @@
 """Turns the NPC models in blockbench/ into game files. Run from the project folder: python3 tools/export_npcs.py
 
 Guild members (standard player skin layout): a body picture, and a gray hair picture that the game colors in.
-Named people (Hilda): shape and animations in npc/(name).json, one picture for each texture."""
+Named people (Hilda, the bar keeper, Golly, the guild master): shape and animations in npc/(name).json, one picture for each texture."""
 import base64, io, json, pathlib
 from collections import Counter
 import numpy as np
@@ -81,11 +81,13 @@ def person(name, textures):
     anims = {}
     for a in m.get('animations', []):
         moves = {}
+        # a folder shrunk to nothing isn't there during this animation
+        hidden = [names[w] for w, t in a['animators'].items() if any(k['channel'] == 'scale' and float(k['data_points'][0]['x']) == 0 for k in t.get('keyframes', []))]
         for who, track in a['animators'].items():
             for channel, short, sign in (('rotation', 'turn', (-1, -1, 1)), ('position', 'move', (-1, -1, 1))):
                 keys = sorted((k['time'], *(float(k['data_points'][0][c]) * s + 0. for c, s in zip('xyz', sign))) for k in track.get('keyframes', []) if k['channel'] == channel)
                 if any(any(k[1:]) for k in keys): moves.setdefault(names[who], {})[short] = [list(k) for k in keys]
-        anims[key(a['name'])] = {'length': a['length'], 'loop': a['loop'] == 'loop', 'parts': moves}
+        anims[key(a['name'])] = {'length': a['length'], 'loop': a['loop'] == 'loop', 'parts': moves, 'hidden': hidden}
     size = m['resolution']
     (ASSETS / 'npc').mkdir(exist_ok=True)
     json.dump({'texture_size': [size['width'], size['height']], 'parts': parts, 'animations': anims}, open(ASSETS / f'npc/{name}.json', 'w'), indent=1)
@@ -96,3 +98,6 @@ OUT.mkdir(parents=True, exist_ok=True)
 member('male')
 member('female')
 person('hilda', {'hilda': 0, 'hilda_happy': 1})
+person('barkeep', {'barkeep': 0, 'barkeep_happy': 1})
+person('golly', {'golly': 0})
+person('guild_master', {'guild_master': 0})

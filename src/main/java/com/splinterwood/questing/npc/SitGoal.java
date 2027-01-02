@@ -32,6 +32,7 @@ final class SitGoal extends Goal {
         wait = reducedTickDelay(60 + who.getRandom().nextInt(60));
         Set<BlockPos> taken = new HashSet<>();
         for (GuildMember m : who.level().getEntitiesOfClass(GuildMember.class, who.getBoundingBox().inflate(FAR * 2), m -> m != who && m.seat != null)) taken.add(m.seat.pos());
+        for (Person m : who.level().getEntitiesOfClass(Person.class, who.getBoundingBox().inflate(FAR * 2), Person::isSeated)) BlockPos.betweenClosed(m.blockPosition().offset(-1, 0, -1), m.blockPosition().offset(1, 1, 1)).forEach(p -> taken.add(p.immutable())); // the guild master's own
         List<Seats.Seat> free = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(who.blockPosition().offset(-FAR, -UP, -FAR), who.blockPosition().offset(FAR, UP, FAR))) {
             Seats.Seat s = Seats.at(who.level(), p);

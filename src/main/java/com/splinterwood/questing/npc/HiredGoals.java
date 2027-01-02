@@ -77,7 +77,7 @@ final class HiredGoals {
         }
 
         private boolean fair(LivingEntity e) {
-            return e != null && e.isAlive() && e != who && !(e instanceof Player) && !(e instanceof GuildMember) && !(e instanceof Receptionist) && !(e instanceof Creeper)
+            return e != null && e.isAlive() && e != who && !(e instanceof Player) && !(e instanceof GuildMember) && !(e instanceof Person) && !(e instanceof Creeper)
                     && !(e instanceof OwnableEntity o && o.getOwnerUUID() != null && o.getOwnerUUID().equals(who.getOwnerUUID())) && who.distanceToSqr(e) < 20 * 20 && who.canAttack(e);
         }
 

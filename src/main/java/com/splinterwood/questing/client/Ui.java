@@ -1,5 +1,6 @@
 package com.splinterwood.questing.client;
 
+import com.splinterwood.questing.money.Currency;
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.character.CharacterData;
 import com.splinterwood.questing.character.Perk;
@@ -94,6 +95,21 @@ final class Ui {
             case LEAD_BY_EXAMPLE -> Items.GOLDEN_HELMET;
             case CHAMPIONS_CALL -> Items.NETHER_STAR;
         });
+    }
+
+    /** as few coins as possible, ending at the right; gives back where they start */
+    static int coins(GuiGraphics g, Font font, Currency currency, long amount, int right, int ty) {
+        int cx = right;
+        for (Currency.Coin coin : Currency.Coin.values()) {
+            long n = Currency.shown(amount, coin);
+            if (n == 0) continue;
+            cx -= 11;
+            smallItem(g, new ItemStack(SplinterwoodQuesting.COINS.get(currency).get(coin).get()), cx, ty - 2);
+            cx -= font.width("" + n) + 1;
+            g.drawString(font, "" + n, cx, ty, TEXT, false);
+            cx -= 4;
+        }
+        return cx;
     }
 
     static void smallItem(GuiGraphics g, ItemStack stack, int x, int y) {

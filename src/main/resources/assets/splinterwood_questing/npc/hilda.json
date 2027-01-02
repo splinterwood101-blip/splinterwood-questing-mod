@@ -427,7 +427,8 @@
       ]
      ]
     }
-   }
+   },
+   "hidden": []
   },
   "waving": {
    "length": 1.5,
@@ -523,7 +524,8 @@
       ]
      ]
     }
-   }
+   },
+   "hidden": []
   },
   "talking_normal": {
    "length": 0.5,
@@ -573,7 +575,8 @@
       ]
      ]
     }
-   }
+   },
+   "hidden": []
   },
   "talking_happy": {
    "length": 1,
@@ -681,7 +684,8 @@
       ]
      ]
     }
-   }
+   },
+   "hidden": []
   }
  }
 }

@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.splinterwood.questing.SplinterwoodQuesting;
-import com.splinterwood.questing.npc.Receptionist;
+import com.splinterwood.questing.npc.Person;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.HierarchicalModel;
@@ -22,18 +22,22 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
 import java.io.Reader;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** a person with their own shape and animations from Blockbench: npc/(name).json, made by tools/export_npcs.py */
-final class NpcModel extends HierarchicalModel<Receptionist> implements ArmedModel {
+final class NpcModel<T extends Person> extends HierarchicalModel<T> implements ArmedModel {
     private static final float FADE = 5;
     private record Key(float time, float[] at) {}
     private record Move(Key[] turn, Key[] shift) {}
-    private record Anim(float length, boolean loop, Map<String, Move> parts) {}
+    private record Anim(float length, boolean loop, Map<String, Move> parts, List<String> hidden) {}
 
     private final ModelPart root;
     private final Map<String, ModelPart> parts = new HashMap<>();
+    private final Map<String, List<ModelPart>> arms = new HashMap<>();
     private final Map<String, Anim> anims = new HashMap<>();
     private float partial;
 
@@ -60,11 +64,17 @@ final class NpcModel extends HierarchicalModel<Receptionist> implements ArmedMod
             float[] size = floats(all.get("texture_size"));
             root = LayerDefinition.create(mesh, (int) size[0], (int) size[1]).bakeRoot();
             for (String part : all.getAsJsonObject("parts").keySet()) parts.put(part, (parents.get(part) == null ? root : parts.get(parents.get(part))).getChild(part));
+            for (String arm : new String[] {"right_arm", "left_arm"}) { // everything an arm hangs from, for what it holds
+                List<ModelPart> chain = new ArrayList<>();
+                for (String n = arm; n != null; n = parents.get(n)) chain.add(parts.get(n));
+                Collections.reverse(chain);
+                arms.put(arm, chain);
+            }
             for (var e : all.getAsJsonObject("animations").entrySet()) {
                 JsonObject o = e.getValue().getAsJsonObject();
                 Map<String, Move> moves = new HashMap<>();
                 for (var m : o.getAsJsonObject("parts").entrySet()) moves.put(m.getKey(), new Move(keys(m.getValue().getAsJsonObject().get("turn")), keys(m.getValue().getAsJsonObject().get("move"))));
-                anims.put(e.getKey(), new Anim(o.get("length").getAsFloat(), o.get("loop").getAsBoolean(), moves));
+                anims.put(e.getKey(), new Anim(o.get("length").getAsFloat(), o.get("loop").getAsBoolean(), moves, o.getAsJsonArray("hidden").asList().stream().map(JsonElement::getAsString).toList()));
             }
         } catch (Exception e) {
             throw new RuntimeException("Can't read the person " + name, e);
@@ -102,29 +112,39 @@ final class NpcModel extends HierarchicalModel<Receptionist> implements ArmedMod
     @Override public ModelPart root() { return root; }
 
     @Override
-    public void prepareMobModel(Receptionist e, float walk, float speed, float partial) { this.partial = partial; }
+    public void prepareMobModel(T e, float walk, float speed, float partial) { this.partial = partial; }
 
     @Override
-    public void setupAnim(Receptionist e, float walk, float speed, float age, float yaw, float pitch) {
+    public void setupAnim(T e, float walk, float speed, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         ModelPart head = parts.get("head"), right = parts.get("right_arm"), left = parts.get("left_arm");
         head.yRot = rad(yaw);
         head.xRot = rad(pitch);
-        parts.get("right_leg").xRot = Mth.cos(walk * 0.6662F) * 1.4F * speed;
-        parts.get("left_leg").xRot = Mth.cos(walk * 0.6662F + Mth.PI) * 1.4F * speed;
+        ModelPart rightLeg = parts.get("right_leg"), leftLeg = parts.get("left_leg");
+        if (e.isSeated()) {
+            rightLeg.xRot = leftLeg.xRot = rad(-80);
+            rightLeg.y -= 1;
+            leftLeg.y -= 1;
+        } else {
+            rightLeg.xRot = Mth.cos(walk * 0.6662F) * 1.4F * speed;
+            leftLeg.xRot = Mth.cos(walk * 0.6662F + Mth.PI) * 1.4F * speed;
+        }
+        Anim now = anims.get(e.act.file());
+        for (Anim a : anims.values()) for (String p : a.hidden) parts.get(p).visible = now == null || !now.hidden.contains(p);
         AnimationUtils.bobArms(right, left, age); // breathing
         float in = Mth.clamp((e.tickCount + partial - e.began) / FADE, 0, 1);
         in = in * in * (3 - 2 * in);
-        add(e.before, e.tickCount + partial - e.beganBefore, 1 - in);
-        add(e.act, e.tickCount + partial - e.began, in);
+        add(e.before, e.tickCount + partial - e.beganBefore, 1 - in, e.sits());
+        add(e.act, e.tickCount + partial - e.began, in, e.sits());
     }
 
     /** eases every animation in and out, so the arms never jump */
-    private void add(Receptionist.Act act, float ticks, float how) {
-        Anim a = anims.get(act.file);
+    private void add(Person.Act act, float ticks, float how, boolean sits) {
+        Anim a = anims.get(act.file());
         if (a == null || how <= 0) return;
         float time = a.loop ? ticks / 20 % a.length : Math.min(ticks / 20, a.length);
         a.parts.forEach((name, move) -> {
+            if (sits && name.endsWith("_leg")) return; // the chair decides that
             ModelPart p = parts.get(name);
             p.xRot += rad(at(move.turn, time, 0)) * how;
             p.yRot += rad(at(move.turn, time, 1)) * how;
@@ -138,7 +158,6 @@ final class NpcModel extends HierarchicalModel<Receptionist> implements ArmedMod
     @Override
     public void translateToHand(HumanoidArm arm, PoseStack pose) {
         root.translateAndRotate(pose);
-        parts.get("body").translateAndRotate(pose);
-        parts.get(arm == HumanoidArm.RIGHT ? "right_arm" : "left_arm").translateAndRotate(pose);
+        for (ModelPart p : arms.get(arm == HumanoidArm.RIGHT ? "right_arm" : "left_arm")) p.translateAndRotate(pose);
     }
 }

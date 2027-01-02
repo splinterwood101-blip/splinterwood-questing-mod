@@ -14,6 +14,7 @@ import com.splinterwood.questing.combat.Moves;
 import com.splinterwood.questing.combat.ShieldCombat;
 import com.splinterwood.questing.combat.SwordCombat;
 import com.splinterwood.questing.npc.Hiring;
+import com.splinterwood.questing.npc.Shop;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -139,8 +140,24 @@ public final class Packets {
         @Override public Type<JobChoice> type() { return TYPE; }
     }
 
+    /** server to client: a shopkeeper or the guild master says this line to you */
+    public record OpenPerson(int entity, String line) implements CustomPacketPayload {
+        public static final Type<OpenPerson> TYPE = new Type<>(SplinterwoodQuesting.id("open_person"));
+        public static final StreamCodec<ByteBuf, OpenPerson> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenPerson::entity, ByteBufCodecs.STRING_UTF8, OpenPerson::line, OpenPerson::new);
+        @Override public Type<OpenPerson> type() { return TYPE; }
+    }
+
+    /** client to server: buy or ask something, see Shop.ask */
+    public record AskPerson(int entity, int what, int count) implements CustomPacketPayload {
+        public static final Type<AskPerson> TYPE = new Type<>(SplinterwoodQuesting.id("ask_person"));
+        public static final StreamCodec<ByteBuf, AskPerson> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, AskPerson::entity, ByteBufCodecs.VAR_INT, AskPerson::what, ByteBufCodecs.VAR_INT, AskPerson::count, AskPerson::new);
+        @Override public Type<AskPerson> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("7");
+        var r = e.registrar("8");
+        r.playToClient(OpenPerson.TYPE, OpenPerson.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.person(p)));
+        r.playToServer(AskPerson.TYPE, AskPerson.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Shop.ask(s, p.entity(), p.what(), p.count()); }));
         r.playToClient(OpenJobs.TYPE, OpenJobs.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.jobs(p)));
         r.playToServer(JobChoice.TYPE, JobChoice.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Jobs.choose(s, p.choice(), p.job()); }));
         r.playToClient(OpenMember.TYPE, OpenMember.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.member(p)));

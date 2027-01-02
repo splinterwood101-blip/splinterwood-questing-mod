@@ -121,27 +121,12 @@ final class JobsScreen extends Screen {
             g.fill(x + 9, ry + 1, x + 11, ry + ROW - 3, j.rank().color);
             g.renderItem(icon(j), x + 15, ry + 4);
             int right = x + W - BUTTON - 18;
-            int cx = coins(g, j.pay(), right, ry + 4);
+            int cx = Ui.coins(g, font, currency, j.pay(), right, ry + 4);
             g.drawString(font, fit(text(j.kind().getSerializedName(), what(j), j.count()), cx - x - 40), x + 36, ry + 4, Ui.TEXT, false);
             g.drawString(font, fit(details(j), right - x - 36), x + 36, ry + 14, desk && Jobs.ready(minecraft.player, j) ? Ui.GAIN : Ui.MUTED, false);
         }
         if (shown.isEmpty()) g.drawCenteredString(font, text(desk ? "none_taken" : "none_left"), x + W / 2, top + 24, Ui.MUTED);
         g.drawCenteredString(font, desk ? text("find_more") : text("yours", guild().taken.size(), GuildRecord.MOST), x + W / 2, y + h - 14, Ui.MUTED);
-    }
-
-    /** as few coins as possible, ending at the right; gives back where they start */
-    private int coins(GuiGraphics g, long amount, int right, int ty) {
-        int cx = right;
-        for (Currency.Coin coin : Currency.Coin.values()) {
-            long n = Currency.shown(amount, coin);
-            if (n == 0) continue;
-            cx -= 11;
-            Ui.smallItem(g, new ItemStack(SplinterwoodQuesting.COINS.get(currency).get(coin).get()), cx, ty - 2);
-            cx -= font.width("" + n) + 1;
-            g.drawString(font, "" + n, cx, ty, Ui.TEXT, false);
-            cx -= 4;
-        }
-        return cx;
     }
 
     @Override public boolean isPauseScreen() { return false; }

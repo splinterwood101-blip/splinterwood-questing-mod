@@ -31,7 +31,10 @@ public final class ClientSetup {
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(SplinterwoodQuesting.THROWN_TRIDENT.get(), ThrownWeaponRenderer::new);
             e.registerEntityRenderer(SplinterwoodQuesting.GUILD_MEMBER.get(), GuildMemberRenderer::new);
-            e.registerEntityRenderer(SplinterwoodQuesting.RECEPTIONIST.get(), ReceptionistRenderer::new);
+            e.registerEntityRenderer(SplinterwoodQuesting.RECEPTIONIST.get(), c -> new PersonRenderer<>(c, "hilda", true));
+            e.registerEntityRenderer(SplinterwoodQuesting.BARKEEP.get(), c -> new PersonRenderer<>(c, "barkeep", true));
+            e.registerEntityRenderer(SplinterwoodQuesting.GOLLY.get(), c -> new PersonRenderer<>(c, "golly", false));
+            e.registerEntityRenderer(SplinterwoodQuesting.GUILD_MASTER.get(), c -> new PersonRenderer<>(c, "guild_master", false));
         });
         bus.addListener((RegisterClientExtensionsEvent e) -> e.registerItem(ArmorModels.WORN, SplinterwoodQuesting.ROOKIE_HELMET.get(), SplinterwoodQuesting.ROOKIE_CHESTPLATE.get(),
                 SplinterwoodQuesting.ROOKIE_LEGGINGS.get(), SplinterwoodQuesting.ROOKIE_BOOTS.get()));

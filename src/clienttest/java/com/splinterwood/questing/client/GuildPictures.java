@@ -38,6 +38,14 @@ public final class GuildPictures {
     private static int t;
     private static BlockPos hall;
     private static Receptionist hilda;
+    private static com.splinterwood.questing.npc.Person barty, golly, boss;
+    private static <T extends Mob> T put(ServerPlayer p, EntityType<T> type, double x, double y, double z, float yaw) {
+        T m = spawn(p, type, x, z, yaw);
+        m.moveTo(hall.getX() + x, hall.getY() + y, hall.getZ() + z, yaw, 0); m.yBodyRot = m.yHeadRot = yaw;
+        return m;
+    }
+    private static String purse(ServerPlayer p) { return com.splinterwood.questing.character.CharacterData.of(p).money + ""; }
+    private static String has(ServerPlayer p) { var l = new java.util.ArrayList<String>(); for (int i = 0; i < 36; i++) if (!p.getInventory().getItem(i).isEmpty()) l.add(p.getInventory().getItem(i).toString()); return l.toString(); }
     private static GuildMember one;
     private static GuildMember two, three;
     private static Mob husk;
@@ -48,6 +56,13 @@ public final class GuildPictures {
         var screen = Minecraft.getInstance().screen;
         if (screen != null) for (var c : screen.children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().startsWith(text)) { b.onPress(); say("pressed " + text); return; }
         say("COULD NOT PRESS " + text + " on " + screen);
+    }
+
+    /** on the shop's i-th thing */
+    private static void click(Minecraft mc, int i) {
+        if (!(mc.screen instanceof PersonScreen s)) { say("NO SHOP SCREEN " + mc.screen); return; }
+        int x = (s.width - 306) / 2 + 82, y = (s.height - 172) / 2 + 46;
+        s.mouseClicked(x + i % 5 * 20 + 10, y + i / 5 * 20 + 10, 0);
     }
 
     private static void server(Consumer<ServerPlayer> what) {
@@ -163,7 +178,34 @@ public final class GuildPictures {
             case 2430 -> server(p -> say("second let go: " + two.job()));
             case 2480 -> server(p -> { say("second is home: " + two.job() + " " + about(two)); three.hurt(p.damageSources().genericKill(), 1000); say("third died, companion " + com.splinterwood.questing.character.CharacterData.of(p).companion); });
             case 2490 -> picture("i_6_died");
-            case 2494 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
+            // ---- the bar keeper, Golly and the guild master
+            case 2500 -> server(p -> { p.setGameMode(GameType.SPECTATOR);
+                barty = put(p, SplinterwoodQuesting.BARKEEP.get(), 33.6, 1, 25.5, 90); golly = put(p, SplinterwoodQuesting.GOLLY.get(), 16.5, 9.1, 29.5, 180); boss = put(p, SplinterwoodQuesting.GUILD_MASTER.get(), 31.5, 9.6, 34.5, 180);
+                for (var shop : com.splinterwood.questing.npc.Shop.values()) say(shop + " sells " + shop.wares().size() + ": " + shop.wares().stream().map(w -> w.item() + "=" + w.price()).toList()); });
+            case 2502 -> { mc.setScreen(null); mc.options.hideGui = true; look(30.2, 2.7, 24.4, 33.6, 1.8, 25.5); }
+            case 2560 -> { picture("p_barty_1"); server(p -> barty.play(com.splinterwood.questing.npc.Barkeep.Act.CHEERS)); }
+            case 2575 -> { picture("p_barty_2"); server(p -> barty.play(com.splinterwood.questing.npc.Barkeep.Act.LAUGH)); }
+            case 2590 -> { picture("p_barty_3"); look(14.6, 10.9, 26.6, 16.5, 10, 29.5); }
+            case 2604 -> picture("p_golly_1"); // waving
+            case 2650 -> { picture("p_golly_2"); server(p -> golly.play(com.splinterwood.questing.npc.Golly.Act.TALK)); }
+            case 2661 -> { picture("p_golly_3"); look(18.6, 10.6, 32.2, 16.5, 9.9, 29.5); }
+            case 2680 -> { picture("p_golly_4"); look(33.6, 11.3, 30.6, 31.5, 10.1, 34.5); }
+            case 2700 -> { picture("p_boss_1"); server(p -> { say("guild master seated " + boss.isSeated() + " at " + boss.position().subtract(hall.getX(), hall.getY(), hall.getZ()) + " facing " + boss.getYRot() + " does " + boss.act()); boss.play(com.splinterwood.questing.npc.GuildMaster.Act.HAND_OVER); }); }
+            case 2712 -> { picture("p_boss_2"); mc.options.hideGui = false; server(p -> { p.setGameMode(GameType.SURVIVAL); p.getInventory().clearContent(); com.splinterwood.questing.money.Purse.add(p, com.splinterwood.questing.money.Currency.EARTHEN_PLAINS, 10000); p.connection.teleport(hall.getX() + 16.5, hall.getY() + 9.1, hall.getZ() + 26.5, 0, 0); p.interactOn(golly, InteractionHand.MAIN_HAND); }); }
+            case 2722 -> { picture("p_shop_golly"); say("screen " + mc.screen); click(mc, 7); }
+            case 2726 -> { picture("p_shop_golly_2"); server(p -> say("before buying " + purse(p))); press("Buy"); }
+            case 2732 -> { server(p -> say("bought a spear: " + has(p) + " " + purse(p) + " golly " + golly.act())); press("Any advice"); }
+            case 2740 -> { picture("p_shop_golly_3"); mc.setScreen(null); server(p -> { p.connection.teleport(hall.getX() + 30.5, hall.getY() + 1, hall.getZ() + 23.5, -60, 0); p.interactOn(barty, InteractionHand.MAIN_HAND); }); }
+            case 2750 -> { picture("p_shop_barty"); click(mc, 12); }
+            case 2754 -> { picture("p_shop_barty_2"); press("Buy 5"); }
+            case 2760 -> { server(p -> { say("bought five: " + has(p) + " " + purse(p) + " barty " + barty.act()); com.splinterwood.questing.npc.Shop.ask(p, golly.getId(), 4, 1); say("from too far away: " + has(p)); com.splinterwood.questing.npc.Shop.ask(p, barty.getId(), 999, 1); com.splinterwood.questing.npc.Shop.ask(p, barty.getId(), 0, 1000); say("nonsense: " + has(p) + " " + purse(p)); }); press("Heard"); }
+            case 2768 -> { picture("p_shop_barty_3"); mc.setScreen(null); server(p -> { p.connection.teleport(hall.getX() + 31.5, hall.getY() + 9.1, hall.getZ() + 29.6, 0, 0); p.interactOn(boss, InteractionHand.MAIN_HAND); }); }
+            case 2778 -> { picture("p_boss_talk"); mc.setScreen(null); server(p -> { com.splinterwood.questing.jobs.Jobs.addPoints(p, 9); p.interactOn(boss, InteractionHand.MAIN_HAND); }); }
+            case 2788 -> { picture("p_boss_gift"); press("Take it"); }
+            case 2796 -> { picture("p_boss_given"); server(p -> { say("after the gift " + purse(p)); ((com.splinterwood.questing.npc.GuildMaster) boss).asked(p, 0); say("asked again " + purse(p));
+                CompoundTag tag = new CompoundTag(); boss.save(tag); boss.discard(); boss = (com.splinterwood.questing.npc.Person) EntityType.loadEntityRecursive(tag, p.serverLevel(), x -> x); p.serverLevel().addFreshEntity(boss); }); press("What should"); }
+            case 2830 -> server(p -> say("guild master after loading: seated " + boss.isSeated() + " at " + boss.position().subtract(hall.getX(), hall.getY(), hall.getZ()) + "; barty at " + barty.position().subtract(hall.getX(), hall.getY(), hall.getZ()) + "; golly at " + golly.position().subtract(hall.getX(), hall.getY(), hall.getZ())));
+            case 2834 -> { System.out.println("PICTURES_DONE"); mc.stop(); }
             default -> {}
         }
     }
