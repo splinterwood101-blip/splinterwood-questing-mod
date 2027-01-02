@@ -21,6 +21,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -44,7 +46,6 @@ import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.FillBucketEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -198,9 +199,9 @@ public final class Halls {
     static void placed(BlockEvent.EntityPlaceEvent e) { if (e.getEntity() != null && !allowed(e.getEntity()) && inside(e.getEntity().level(), e.getPos())) e.setCanceled(true); }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    static void bucket(FillBucketEvent e) {
-        if (!allowed(e.getEntity()) && e.getTarget() instanceof net.minecraft.world.phys.BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                && (inside(e.getLevel(), h.getBlockPos()) || inside(e.getLevel(), h.getBlockPos().relative(h.getDirection())))) e.setCanceled(true);
+    static void bucket(PlayerInteractEvent.RightClickItem e) {
+        if (!(e.getItemStack().getItem() instanceof BucketItem) || allowed(e.getEntity()) || !(e.getEntity().pick(e.getEntity().blockInteractionRange() + 1, 1, true) instanceof BlockHitResult h)) return;
+        if (inside(e.getLevel(), h.getBlockPos()) || inside(e.getLevel(), h.getBlockPos().relative(h.getDirection()))) e.setCanceled(true);
     }
 
     /** doors, chairs and the job board still work. Chests don't, until you can steal. */
