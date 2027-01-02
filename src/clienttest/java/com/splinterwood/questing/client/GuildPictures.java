@@ -182,14 +182,14 @@ public final class GuildPictures {
             case 2500 -> server(p -> { p.setGameMode(GameType.SPECTATOR);
                 barty = put(p, SplinterwoodQuesting.BARKEEP.get(), 33.6, 1, 25.5, 90); golly = put(p, SplinterwoodQuesting.GOLLY.get(), 16.5, 9.1, 29.5, 180); boss = put(p, SplinterwoodQuesting.GUILD_MASTER.get(), 31.5, 9.6, 34.5, 180);
                 for (var shop : com.splinterwood.questing.npc.Shop.values()) say(shop + " sells " + shop.wares().size() + ": " + shop.wares().stream().map(w -> w.item() + "=" + w.price()).toList()); });
-            case 2502 -> { mc.setScreen(null); mc.options.hideGui = true; look(30.2, 2.7, 24.4, 33.6, 1.8, 25.5); }
+            case 2502 -> { mc.setScreen(null); mc.options.hideGui = true; look(33.5, 2.9, 22.9, 33.6, 2, 25.5); }
             case 2560 -> { picture("p_barty_1"); server(p -> barty.play(com.splinterwood.questing.npc.Barkeep.Act.CHEERS)); }
             case 2575 -> { picture("p_barty_2"); server(p -> barty.play(com.splinterwood.questing.npc.Barkeep.Act.LAUGH)); }
-            case 2590 -> { picture("p_barty_3"); look(14.6, 10.9, 26.6, 16.5, 10, 29.5); }
+            case 2590 -> { picture("p_barty_3"); look(15.6, 10.6, 27.6, 16.5, 10, 29.5); }
             case 2604 -> picture("p_golly_1"); // waving
             case 2650 -> { picture("p_golly_2"); server(p -> golly.play(com.splinterwood.questing.npc.Golly.Act.TALK)); }
-            case 2661 -> { picture("p_golly_3"); look(18.6, 10.6, 32.2, 16.5, 9.9, 29.5); }
-            case 2680 -> { picture("p_golly_4"); look(33.6, 11.3, 30.6, 31.5, 10.1, 34.5); }
+            case 2661 -> { picture("p_golly_3"); look(17.9, 10.5, 31.2, 16.5, 9.9, 29.5); }
+            case 2680 -> { picture("p_golly_4"); look(32.6, 11, 32.4, 31.5, 10.1, 34.5); }
             case 2700 -> { picture("p_boss_1"); server(p -> { say("guild master seated " + boss.isSeated() + " at " + boss.position().subtract(hall.getX(), hall.getY(), hall.getZ()) + " facing " + boss.getYRot() + " does " + boss.act()); boss.play(com.splinterwood.questing.npc.GuildMaster.Act.HAND_OVER); }); }
             case 2712 -> { picture("p_boss_2"); mc.options.hideGui = false; server(p -> { p.setGameMode(GameType.SURVIVAL); p.getInventory().clearContent(); com.splinterwood.questing.money.Purse.add(p, com.splinterwood.questing.money.Currency.EARTHEN_PLAINS, 10000); p.connection.teleport(hall.getX() + 16.5, hall.getY() + 9.1, hall.getZ() + 26.5, 0, 0); p.interactOn(golly, InteractionHand.MAIN_HAND); }); }
             case 2722 -> { picture("p_shop_golly"); say("screen " + mc.screen); click(mc, 7); }

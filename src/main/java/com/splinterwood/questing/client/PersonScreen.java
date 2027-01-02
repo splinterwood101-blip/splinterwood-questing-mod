@@ -17,6 +17,7 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** talking to the bar keeper, Golly or the guild master: what they look like, what they say, and what they have for you */
@@ -51,7 +52,7 @@ final class PersonScreen extends Screen {
 
     @Override
     protected void init() {
-        h = shop() ? H : 142;
+        h = shop() ? H : 152;
         x = (width - W) / 2;
         y = (height - h) / 2;
         one = many = null;
@@ -143,7 +144,7 @@ final class PersonScreen extends Screen {
 
     private void master(GuiGraphics g, int tx, int tw) {
         Rank rank = guild().rank(), next = rank.next(), owed = GuildMaster.owed(guild());
-        int ty = y + 54;
+        int ty = y + 57;
         g.drawString(font, Component.translatable("gui.splinterwood_questing.jobs.rank", rank.label()), tx, ty, rank.color, false);
         Component points = next == null ? Component.translatable("gui.splinterwood_questing.jobs.top") : Component.translatable("gui.splinterwood_questing.jobs.next", guild().points, next.needs, next.label());
         g.drawString(font, points, tx + tw - font.width(points), ty, Ui.MUTED, false);
@@ -157,7 +158,17 @@ final class PersonScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
         int i = at(mouseX, mouseY);
-        if (i >= 0) g.renderTooltip(font, new ItemStack(wares.get(i).item()), mouseX, mouseY);
+        if (i < 0) return;
+        ItemStack s = new ItemStack(wares.get(i).item());
+        List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, s)); // it can cover the price, so it says that too
+        StringBuilder price = new StringBuilder();
+        for (int c = Currency.Coin.values().length - 1; c >= 0; c--) {
+            Currency.Coin coin = Currency.Coin.values()[c];
+            long n = Currency.shown(price(i), coin);
+            if (n > 0) price.append(price.isEmpty() ? "" : ", ").append(n).append(" ").append(Component.translatable("coin.splinterwood_questing." + coin.id()).getString());
+        }
+        lines.add(1, Component.literal(price.toString()).withColor(Ui.BRASS & 0xFFFFFF));
+        g.renderTooltip(font, lines, s.getTooltipImage(), s, mouseX, mouseY);
     }
 
     @Override public boolean isPauseScreen() { return false; }

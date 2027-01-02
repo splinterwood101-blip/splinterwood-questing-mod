@@ -57,7 +57,10 @@ public enum Shop {
         } else {
             for (Item i : new Item[] {Items.BREAD, Items.BAKED_POTATO, Items.COOKIE, Items.PUMPKIN_PIE, Items.COOKED_CHICKEN, Items.COOKED_PORKCHOP, Items.COOKED_BEEF, Items.MUSHROOM_STEW, Items.RABBIT_STEW, Items.HONEY_BOTTLE}) w.add(food(i));
             // the brewery mod's meals and drinks, if it's there
-            for (Item i : BuiltInRegistries.ITEM) if (BuiltInRegistries.ITEM.getKey(i).getNamespace().equals("brewery") && i.components().has(DataComponents.FOOD)) w.add(food(i));
+            for (Item i : BuiltInRegistries.ITEM) if (BuiltInRegistries.ITEM.getKey(i).getNamespace().equals("brewery") && i.components().has(DataComponents.FOOD)) {
+                String id = BuiltInRegistries.ITEM.getKey(i).getPath();
+                w.add(id.startsWith("beer") ? new Ware(i, 8) : id.startsWith("whiskey") ? new Ware(i, 30) : new Ware(i, Math.max(15, food(i).price)));
+            }
         }
         return wares = List.copyOf(w);
     }
