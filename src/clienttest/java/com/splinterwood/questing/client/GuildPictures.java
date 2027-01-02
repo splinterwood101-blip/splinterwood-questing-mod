@@ -192,8 +192,8 @@ public final class GuildPictures {
             case 2680 -> { picture("p_golly_4"); look(32.6, 11, 32.4, 31.5, 10.1, 34.5); }
             case 2700 -> { picture("p_boss_1"); server(p -> { say("guild master seated " + boss.isSeated() + " at " + boss.position().subtract(hall.getX(), hall.getY(), hall.getZ()) + " facing " + boss.getYRot() + " does " + boss.act()); boss.play(com.splinterwood.questing.npc.GuildMaster.Act.HAND_OVER); }); }
             case 2712 -> { picture("p_boss_2"); mc.options.hideGui = false; server(p -> { p.setGameMode(GameType.SURVIVAL); p.getInventory().clearContent(); com.splinterwood.questing.money.Purse.add(p, com.splinterwood.questing.money.Currency.EARTHEN_PLAINS, 10000); p.connection.teleport(hall.getX() + 16.5, hall.getY() + 9.1, hall.getZ() + 26.5, 0, 0); p.interactOn(golly, InteractionHand.MAIN_HAND); }); }
-            case 2722 -> { picture("p_shop_golly"); say("screen " + mc.screen); click(mc, 7); }
-            case 2726 -> { picture("p_shop_golly_2"); server(p -> say("before buying " + purse(p))); press("Buy"); }
+            case 2722 -> { picture("p_shop_golly"); say("screen " + mc.screen); click(mc, 7); server(p -> { com.splinterwood.questing.npc.Shop.ask(p, golly.getId(), 7, 1); say("not for copper rank: " + has(p)); }); }
+            case 2726 -> { picture("p_shop_golly_2"); server(p -> say("before buying " + purse(p))); press("Buy"); click(mc, 6); press("Buy"); }
             case 2732 -> { server(p -> say("bought a spear: " + has(p) + " " + purse(p) + " golly " + golly.act())); press("Any advice"); }
             case 2740 -> { picture("p_shop_golly_3"); mc.setScreen(null); server(p -> { p.connection.teleport(hall.getX() + 30.5, hall.getY() + 1, hall.getZ() + 23.5, -60, 0); p.interactOn(barty, InteractionHand.MAIN_HAND); }); }
             case 2750 -> { picture("p_shop_barty"); click(mc, 12); }

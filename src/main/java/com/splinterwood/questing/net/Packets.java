@@ -154,8 +154,16 @@ public final class Packets {
         @Override public Type<AskPerson> type() { return TYPE; }
     }
 
+    /** server to client: the guild halls around you, so that your own screen also knows you can't break them */
+    public record HallsNear(java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes) implements CustomPacketPayload {
+        public static final Type<HallsNear> TYPE = new Type<>(SplinterwoodQuesting.id("halls_near"));
+        public static final StreamCodec<ByteBuf, HallsNear> CODEC = ByteBufCodecs.fromCodec(net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC.listOf()).map(HallsNear::new, HallsNear::boxes);
+        @Override public Type<HallsNear> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("8");
+        var r = e.registrar("9");
+        r.playToClient(HallsNear.TYPE, HallsNear.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.splinterwood.questing.world.Halls.shown = p.boxes()));
         r.playToClient(OpenPerson.TYPE, OpenPerson.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.person(p)));
         r.playToServer(AskPerson.TYPE, AskPerson.CODEC, (p, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer s) Shop.ask(s, p.entity(), p.what(), p.count()); }));
         r.playToClient(OpenJobs.TYPE, OpenJobs.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientPackets.jobs(p)));

@@ -146,6 +146,7 @@ public final class SplinterwoodQuesting {
         EFFECTS.register(bus);
         ENTITIES.register(bus);
         TABS.register(bus);
+        com.splinterwood.questing.world.GuildHall.register(bus);
         CharacterData.TYPES.register(bus);
         ExtraLoot.TYPES.register(bus);
         bus.addListener(Packets::register);

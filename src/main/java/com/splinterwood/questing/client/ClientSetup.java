@@ -40,7 +40,7 @@ public final class ClientSetup {
                 SplinterwoodQuesting.ROOKIE_LEGGINGS.get(), SplinterwoodQuesting.ROOKIE_BOOTS.get()));
         bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(CHARACTER_KEY); e.register(PERKS_KEY); e.register(PURSE_KEY); Skills.KEYS.values().forEach(e::register); });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.AIR_LEVEL, SplinterwoodQuesting.id("stamina"), Hud::render));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientCharacter.forget());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { ClientCharacter.forget(); com.splinterwood.questing.world.Halls.shown = java.util.List.of(); });
         FighterAnims.init();
         bus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) m -> { FirstPerson.load(m); SwordWrist.load(m); ArmorModels.load(m); }));
         bus.addListener((EntityRenderersEvent.AddLayers e) -> e.getSkins().forEach(skin -> {

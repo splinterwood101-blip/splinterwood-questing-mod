@@ -41,6 +41,7 @@ final class PersonScreen extends Screen {
     private static Component text(String key, Object... with) { return Component.translatable("gui.splinterwood_questing.person." + key, with); }
     private long money() { return ClientCharacter.get().money.getOrDefault(currency, 0L); }
     private long price(int i) { return Shop.price(ClientCharacter.get(), wares.get(i)); }
+    private boolean open(int i) { return wares.get(i).open(ClientCharacter.get()); }
     private static GuildRecord guild() { return ClientCharacter.get().guild; }
     private void ask(int what, int count) { PacketDistributor.sendToServer(new Packets.AskPerson(person.getId(), what, count)); }
     void say(String line) { this.line = line; rebuildWidgets(); }
@@ -76,8 +77,8 @@ final class PersonScreen extends Screen {
     @Override
     public void tick() {
         if (shop()) {
-            if (one != null) one.active = money() >= price(picked);
-            if (many != null) many.active = money() >= price(picked) * MANY;
+            if (one != null) one.active = open(picked) && money() >= price(picked);
+            if (many != null) many.active = open(picked) && money() >= price(picked) * MANY;
         }
         if (!person.isAlive() || minecraft.player == null || person.distanceToSqr(minecraft.player) > 8 * 8) onClose();
     }
@@ -127,6 +128,11 @@ final class PersonScreen extends Screen {
             if (i == picked) { g.fill(cx, cy, cx + CELL, cy + CELL, Ui.BRASS); g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0xFF4A3A20); }
             else if (i == at(mouseX, mouseY)) g.fill(cx, cy, cx + CELL, cy + CELL, 0xFF33363B);
             g.renderItem(new ItemStack(wares.get(i).item()), cx + 2, cy + 2);
+            if (open(i)) continue;
+            g.pose().pushPose(); // not for your rank yet
+            g.pose().translate(0, 0, 200);
+            g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0xB816181B);
+            g.pose().popPose();
         }
         if (rows() > ROWS) { // how far down you are
             int all = ROWS * CELL, bar = all * ROWS / rows();
@@ -134,6 +140,10 @@ final class PersonScreen extends Screen {
             g.fill(gx + Shop.ACROSS * CELL + 3, gy + (all - bar) * row / (rows() - ROWS), gx + Shop.ACROSS * CELL + 5, gy + (all - bar) * row / (rows() - ROWS) + bar, Ui.BRASS);
         }
         int sx = sideX(), sw = x + W - 9 - sx, sy = words(g, new ItemStack(wares.get(picked).item()).getHoverName(), sx, gy, sw, Ui.TEXT) + 3;
+        if (!open(picked)) {
+            Rank needs = wares.get(picked).needs();
+            words(g, text("needs", needs.label()), sx, sy + 28, sw, needs.color);
+        }
         boolean enough = money() >= price(picked);
         g.drawString(font, text("price"), sx, sy, enough ? Ui.MUTED : 0xFFE0705F, false);
         Ui.coins(g, font, currency, price(picked), sx + sw, sy);
@@ -168,6 +178,7 @@ final class PersonScreen extends Screen {
             if (n > 0) price.append(price.isEmpty() ? "" : ", ").append(n).append(" ").append(Component.translatable("coin.splinterwood_questing." + coin.id()).getString());
         }
         lines.add(1, Component.literal(price.toString()).withColor(Ui.BRASS & 0xFFFFFF));
+        if (!open(i)) lines.add(2, text("needs", wares.get(i).needs().label()).copy().withColor(0xE0705F));
         g.renderTooltip(font, lines, s.getTooltipImage(), s, mouseX, mouseY);
     }
 

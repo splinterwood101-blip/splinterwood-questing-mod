@@ -3,6 +3,7 @@ package com.splinterwood.questing.npc;
 import com.splinterwood.questing.SplinterwoodQuesting;
 import com.splinterwood.questing.character.CharacterData;
 import com.splinterwood.questing.character.StatEffects;
+import com.splinterwood.questing.jobs.Rank;
 import com.splinterwood.questing.money.Currency;
 import com.splinterwood.questing.money.Purse;
 import com.splinterwood.questing.net.Packets;
@@ -28,7 +29,11 @@ public enum Shop {
     BAR, CLASS_GEAR;
 
     /** price in copper for one, before your discount */
-    public record Ware(Item item, long price) {}
+    public record Ware(Item item, long price, Rank needs) {
+        Ware(Item item, long price) { this(item, price, Rank.COPPER); }
+        /** not before you have that guild rank */
+        public boolean open(CharacterData c) { return c.guild.rank().ordinal() >= needs.ordinal(); }
+    }
     /** somebody who runs one of these */
     public interface Keeper {
         Shop shop();
@@ -39,6 +44,8 @@ public enum Shop {
     public static final int MOST = 16, TIPS = 7, ACROSS = 5;
     private static final String[] TIERS = {"wooden", "stone", "iron", "golden", "diamond"};
     private static final long[] TIER_PRICES = {60, 150, 750, 1000, 5000};
+    /** each rank gets something better, but never as good as the next one */
+    private static final Rank[] TIER_RANKS = {Rank.COPPER, Rank.COPPER, Rank.SILVER, Rank.GOLD, Rank.AMBER};
     private List<Ware> wares;
 
     /** the same on both sides, because it only depends on the mods that are there */
@@ -48,7 +55,7 @@ public enum Shop {
         if (this == CLASS_GEAR) {
             // a row for each kind of weapon, cheapest first
             for (String kind : new String[] {"sword", "spear", "trident", "mace"}) for (int i = 0; i < TIERS.length; i++)
-                w.add(new Ware(BuiltInRegistries.ITEM.get(kind.equals("sword") ? ResourceLocation.withDefaultNamespace(TIERS[i] + "_sword") : SplinterwoodQuesting.id(TIERS[i] + "_" + kind)), TIER_PRICES[i]));
+                w.add(new Ware(BuiltInRegistries.ITEM.get(kind.equals("sword") ? ResourceLocation.withDefaultNamespace(TIERS[i] + "_sword") : SplinterwoodQuesting.id(TIERS[i] + "_" + kind)), TIER_PRICES[i], TIER_RANKS[i]));
             w.add(new Ware(SplinterwoodQuesting.SHORT_SHIELD.get(), 400));
             w.add(new Ware(SplinterwoodQuesting.ROOKIE_HELMET.get(), 500));
             w.add(new Ware(SplinterwoodQuesting.ROOKIE_CHESTPLATE.get(), 800));
@@ -88,6 +95,7 @@ public enum Shop {
         List<Ware> wares = keeper.shop().wares();
         if (what < 0 || what >= wares.size() || count < 1 || count > MOST) return;
         Ware w = wares.get(what);
+        if (!w.open(CharacterData.of(p))) return;
         if (!Purse.pay(p, Currency.of(p.level()), price(CharacterData.of(p), w) * count)) { p.displayClientMessage(Component.translatable("message.splinterwood_questing.cant_afford"), true); return; }
         for (int left = count; left > 0; ) {
             ItemStack s = new ItemStack(w.item);

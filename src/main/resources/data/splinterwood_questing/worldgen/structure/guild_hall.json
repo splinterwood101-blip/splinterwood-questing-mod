@@ -1,0 +1,10 @@
+{
+  "type": "splinterwood_questing:guild_hall",
+  "biomes": "#splinterwood_questing:has_structure/guild_hall",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {
+    "monster": { "bounding_box": "full", "spawns": [] },
+    "creature": { "bounding_box": "full", "spawns": [] }
+  }
+}

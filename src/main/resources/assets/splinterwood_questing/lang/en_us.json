@@ -220,7 +220,7 @@
   "npc.splinterwood_questing.golly.tip.2": "A mace is slow, but whatever it hits remembers it.",
   "npc.splinterwood_questing.golly.tip.3": "You can throw a trident. You also have to go and fetch it.",
   "npc.splinterwood_questing.golly.tip.4": "Raise your shield and attack. It is ruder than it sounds.",
-  "npc.splinterwood_questing.golly.tip.5": "Gold is quick and pretty, and it breaks. Like my cousin.",
+  "npc.splinterwood_questing.golly.tip.5": "Want the good shelf? Bring me a better guild rank and I will unlock it.",
   "npc.splinterwood_questing.golly.tip.6": "Watch your stamina. A tired fighter is a slow target.",
   "npc.splinterwood_questing.golly.tip.7": "Fight with the weapons of your class, or you will not get any better at it.",
   "npc.splinterwood_questing.guild_master": "Harrald H. Banaby",
@@ -299,5 +299,9 @@
   "gui.splinterwood_questing.way.north": "north",
   "gui.splinterwood_questing.way.northeast": "northeast",
   "gui.splinterwood_questing.way.east": "east",
-  "gui.splinterwood_questing.way.southeast": "southeast"
+  "gui.splinterwood_questing.way.southeast": "southeast",
+  "gui.splinterwood_questing.person.needs": "Needs %s rank in the guild",
+  "message.splinterwood_questing.hall.break": "This is the guild's. Better leave it alone.",
+  "message.splinterwood_questing.hall.take": "That belongs to the guild.",
+  "structure.splinterwood_questing.guild_hall": "Guild Hall"
 }

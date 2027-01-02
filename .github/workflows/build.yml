@@ -34,7 +34,7 @@ jobs:
           mkdir -p run
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nsoundCategory_master:0.0\nguiScale:2\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\n' > run/options.txt
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 > /dev/null
-          MODE=guild; if git log -1 --format=%B | grep -q '\[moves\]'; then MODE=moves; elif git log -1 --format=%B | grep -q '\[jobs\]'; then MODE=jobs; python3 .github/get_mods.py || true; else python3 .github/get_mods.py || true; fi
+          MODE=guild; if git log -1 --format=%B | grep -q '\[moves\]'; then MODE=moves; elif git log -1 --format=%B | grep -q '\[jobs\]'; then MODE=jobs; python3 .github/get_mods.py || true; elif git log -1 --format=%B | grep -q '\[world\]'; then MODE=world; python3 .github/get_mods.py || true; else python3 .github/get_mods.py || true; fi
           (SPLINTERWOOD_PICTURES=$MODE LIBGL_ALWAYS_SOFTWARE=1 timeout 1300 xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient --console=plain > client.log 2>&1) || true
           grep -q PICTURES_DONE client.log
       - name: Save pictures and logs to the test-pictures branch

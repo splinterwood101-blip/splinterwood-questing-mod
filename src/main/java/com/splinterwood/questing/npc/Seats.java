@@ -19,15 +19,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import com.splinterwood.questing.SplinterwoodQuesting;
 
 /** finds places to sit, including the chairs and benches other mods add */
-final class Seats {
+public final class Seats {
     /** add any block here that should count as a seat */
     static final TagKey<Block> SEATS = TagKey.create(Registries.BLOCK, SplinterwoodQuesting.id("seats"));
 
     /** where the sitter's seat touches, and which way they face */
-    record Seat(BlockPos pos, Vec3 top, float yaw) {}
+    public record Seat(BlockPos pos, Vec3 top, float yaw) {}
 
     /** null if nobody can sit there */
-    static Seat at(BlockGetter level, BlockPos pos) {
+    public static Seat at(BlockGetter level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (s.isAir()) return null;
         boolean stairs = s.getBlock() instanceof StairBlock;
