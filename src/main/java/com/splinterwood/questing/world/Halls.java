@@ -8,8 +8,11 @@ import com.splinterwood.questing.npc.Seats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -147,17 +150,21 @@ public final class Halls {
         arrive(level, b, page == null ? missing : Math.min(A_DAY, missing));
     }
 
-    /** trees grow after the hall is there, and some reach inside */
+    /** trees and other things in the world come after the hall, and some reach inside: put back what they changed */
     private static void tidy(ServerLevel level, BoundingBox b) {
         StructureTemplate t = level.getStructureManager().get(GuildHall.TEMPLATE).orElse(null);
         if (t == null) return;
         BlockPos at = new BlockPos(b.minX(), b.minY(), b.minZ());
-        Set<BlockPos> logs = new java.util.HashSet<>();
-        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.OAK_LOG, Blocks.STRIPPED_OAK_LOG}) t.filterBlocks(at, new StructurePlaceSettings(), block).forEach(i -> logs.add(i.pos()));
-        for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
-            BlockState s = level.getBlockState(p);
-            if (s.is(BlockTags.LEAVES) || s.is(Blocks.VINE) || s.is(Blocks.BEE_NEST) || s.is(BlockTags.LOGS) && !logs.contains(p)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+        Set<ResourceLocation> kinds = new LinkedHashSet<>();
+        for (Tag k : t.save(new CompoundTag()).getList("palette", Tag.TAG_COMPOUND)) kinds.add(ResourceLocation.parse(((CompoundTag) k).getString("Name")));
+        for (ResourceLocation kind : kinds) for (StructureTemplate.StructureBlockInfo i : t.filterBlocks(at, new StructurePlaceSettings(), BuiltInRegistries.BLOCK.get(kind))) {
+            BlockState now = level.getBlockState(i.pos());
+            if (now.is(i.state().getBlock()) || i.state().isAir() && (now.isAir() || now.canBeReplaced() && now.getFluidState().isEmpty() || i.pos().getY() < b.minY() + 7 && now.is(BlockTags.FLOWERS))) continue;
+            level.setBlock(i.pos(), i.state(), 2 | 16);
+            if (i.nbt() != null && level.getBlockEntity(i.pos()) != null) level.getBlockEntity(i.pos()).loadWithComponents(i.nbt(), level.registryAccess());
         }
+        // and nothing wet or hot right under the floor
+        for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY() - 5, b.minZ(), b.maxX(), b.minY() - 1, b.maxZ())) if (!level.getFluidState(p).isEmpty()) level.setBlock(p, Blocks.STONE.defaultBlockState(), 2 | 16);
     }
 
     private static void arrive(ServerLevel level, BoundingBox b, int count) {

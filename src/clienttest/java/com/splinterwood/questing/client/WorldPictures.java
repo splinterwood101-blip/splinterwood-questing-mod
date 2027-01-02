@@ -66,6 +66,7 @@ public final class WorldPictures {
         var all = new java.util.TreeMap<String, Integer>();
         for (Entity e : p.serverLevel().getEntities(p, box())) all.merge(e.getType().toShortString(), 1, Integer::sum);
         say("everybody " + all);
+        for (var i : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box())) say("on the floor " + i.getItem() + " " + i.blockPosition().subtract(hall));
         for (Person x : p.serverLevel().getEntitiesOfClass(Person.class, box())) say(x.getName().getString() + String.format(" %.1f %.2f %.1f", x.getX() - hall.getX(), x.getY() - hall.getY(), x.getZ() - hall.getZ()) + " seated " + x.isSeated());
     }
     /** how the hall in the world differs from the saved one */
@@ -155,6 +156,8 @@ public final class WorldPictures {
             case 975 -> say("screen after the board " + mc.screen);
             case 980 -> { mc.setScreen(null); mc.options.hideGui = false; say("halls on my screen " + Halls.shown); var b = hall.offset(20, 0, 5); say("dig speed here " + mc.level.getBlockState(b).getDestroyProgress(mc.player, mc.level, b)); mc.gameMode.startDestroyBlock(b, Direction.UP); }
             case 984 -> { picture("x_dig"); mc.gameMode.stopDestroyBlock(); mc.options.hideGui = true; }
+            case 1050 -> server(p -> { /* as if something had grown in */ var l = p.serverLevel(); for (int i = 0; i < 4; i++) { l.setBlockAndUpdate(hall.offset(21 + i, 2, 13), Blocks.OAK_LEAVES.defaultBlockState()); l.setBlockAndUpdate(hall.offset(21 + i, 0, 13), Blocks.STONE.defaultBlockState()); }
+                try { var m = Halls.class.getDeclaredMethod("tidy", ServerLevel.class, net.minecraft.world.level.levelgen.structure.BoundingBox.class); m.setAccessible(true); long ms = System.nanoTime(); m.invoke(null, l, Halls.shown.getFirst()); say("tidied in " + (System.nanoTime() - ms) / 1000000 + " ms: " + at(p, hall.offset(22, 2, 13)) + " " + at(p, hall.offset(22, 0, 13))); } catch (Exception x) { say("FAILED " + x); } });
             case 1060 -> server(p -> { say("fire now: " + at(p, hall.offset(22, 1, 12)) + " " + compare(p.serverLevel()));
                 var ms = members(p); int n = ms.size(); ms.stream().limit(3).forEach(Entity::discard); say("three people gone: " + n + " to " + (n - 3)); p.serverLevel().setDayTime(30000); });
             case 1100 -> server(p -> { say("next day " + members(p).size()); p.serverLevel().setDayTime(54000); });
